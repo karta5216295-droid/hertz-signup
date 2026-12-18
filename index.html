@@ -319,7 +319,7 @@
     var payBox = h('div', { class: 'pay' });
     function drawPay() {
       payBox.innerHTML = '';
-      [['CREDIT', '信用卡'], ['VACC', 'ATM 轉帳']].forEach(function (m) {
+      [['CREDIT', '信用卡'], cfg.linePayEnabled ? ['LINEPAY', 'LINE Pay'] : null, ['VACC', 'ATM 轉帳']].filter(Boolean).forEach(function (m) {
         var disabled = m[0] === 'VACC' && !atmOk;
         payBox.appendChild(h('label', { class: (state.payMethod === m[0] ? 'on' : '') + (disabled ? ' disabled' : ''),
           onclick: function () { if (!disabled) { state.payMethod = m[0]; drawPay(); } } }, m[1]));
@@ -374,7 +374,8 @@
         h('p', { class: 'muted' }, '勾選後由赫茲統一代訂，費用一起付款。團報請填全團需要的數量。')
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '付款方式'), payBox,
-        h('p', { class: 'muted' }, state.payMethod === 'VACC' || atmOk ? 'ATM 會給你一組專屬帳號，請在 ' + cfg.atmExpireDays + ' 天內轉帳，逾期名額會釋出。' : '開課前兩天內只能用信用卡付款。')
+        h('p', { class: 'muted' }, (atmOk ? 'ATM 會給你一組專屬帳號，請在 ' + cfg.atmExpireDays + ' 天內轉帳，逾期名額會釋出。' : '開課前兩天內不能用 ATM 轉帳。') +
+          (cfg.linePayEnabled ? '選 LINE Pay 會在 LINE 裡直接付款。' : ''))
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, cfg.policyText || ''),
         h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確']),
@@ -430,6 +431,8 @@
       if (e.status === '逾期') kids.push(h('p', { class: 'muted' }, '保留時間已過，名額若還有可以重新付款。'));
       kids.push(h('div', {}, [
         h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'CREDIT', this); } }, '用信用卡付款'), ' ',
+        state.config.linePayEnabled ? h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'LINEPAY', this); } }, '用 LINE Pay 付款') : null,
+        state.config.linePayEnabled ? ' ' : null,
         h('button', { class: 'btn small ghost', onclick: function () { payAgain(e.id, 'VACC', this); } }, '取得 ATM 帳號')
       ]));
     }
@@ -740,21 +743,23 @@
       if (d.env !== 'production') nodes.push(notice('藍新測試環境：信用卡退刷不會真的退錢。'));
       if (!d.refunds.length) nodes.push(h('div', { class: 'card center' }, '沒有待處理的退款'));
       d.refunds.forEach(function (r) {
-        var atm = !!r.bank, msg = h('div', {});
+        var atm = !!r.bank, lp = r.method === 'LINE Pay 退款', msg = h('div', {});
         var btn = h('button', { class: 'btn small', onclick: function () {
           var q = atm ? '確定已經把 ' + money(r.amount) + ' 轉到「' + r.bank + '」？\n按下後會通知學員，並刪除這組帳號資料。'
+            : lp ? '確定已經在藍新後台把 LINE Pay 款項 ' + money(r.amount) + ' 退給 ' + r.name + '？按下後會通知學員。'
             : '確定透過藍新退刷 ' + money(r.amount) + ' 給 ' + r.name + '？退刷送出後無法取消。';
           if (!confirm(q)) return;
           btn.disabled = true;
-          api('adminConfirmRefund', { refundId: r.id, mode: atm ? 'atm_done' : 'card' }).then(function (res) {
+          api('adminConfirmRefund', { refundId: r.id, mode: atm ? 'atm_done' : (lp ? 'linepay_done' : 'card') }).then(function (res) {
             showAdminRefunds((res.ok ? '完成：' : '失敗：') + res.message);
           }).catch(function (e) { btn.disabled = false; msg.appendChild(errorBox(e.message)); });
-        } }, atm ? '我已經轉帳完成' : '執行信用卡退刷');
+        } }, atm ? '我已經轉帳完成' : (lp ? '已在藍新後台退款' : '執行信用卡退刷'));
         nodes.push(h('div', { class: 'card' }, [
           h('div', { class: 'row' }, [h('h3', {}, r.name || ''), h('span', { class: 'price' }, money(r.amount))]),
           h('div', { class: 'meta' }, (r.courseLabel || '') + (r.groupSize > 1 ? '｜團報 ' + r.groupSize + ' 人' : '')),
           h('div', { class: 'meta' }, [r.method + (r.status === '失敗' ? '｜上次失敗：' + (r.result || '') : '') + '｜', telLink(r.phone)]),
           atm ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, '退款帳號：' + r.bank) : null,
+          lp ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, 'LINE Pay 要先到藍新商店後台對這筆交易退款，完成後再按下面的按鈕。') : null,
           btn, msg
         ]));
       });
