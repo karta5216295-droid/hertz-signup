@@ -404,7 +404,9 @@
     ].concat(profileCards(p, state.profile ? '已帶入你上次填的資料，有變動請直接修改。' : (null)))
      .concat(companions.map(function (b) { return b.el; })).concat([
       !pkgOk ? null : h('div', { class: 'card' }, [h('h2', {}, '加購：' + (pkg.name || '學員優惠套裝')),
-        h('div', { class: 'row' }, [h('div', {}, [money(pkg.price) + ' / 人', h('div', { class: 'muted' }, '一人一份，跟學費一起付款')]),
+        h('div', { class: 'row' }, [h('div', {}, [money(pkg.price) + ' / 人',
+            pkg.originalPrice > pkg.price ? h('span', { class: 'muted', style: 'text-decoration:line-through;margin-left:6px' }, '原價 ' + money(pkg.originalPrice)) : null,
+            h('div', { class: 'muted' }, '一人一份，跟學費一起付款')]),
           h('div', { class: 'stepper' }, [
             h('button', { type: 'button', onclick: function () { if (state.packages > 0) { state.packages--; updateTotal(); } } }, '−'),
             pkgNum,
