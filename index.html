@@ -190,10 +190,20 @@
     return locs;
   }
 
+  /** 「課程費用包含」說明（設定 → COURSE_INCLUDES） */
+  function includesCard() {
+    var t = state.config.courseIncludes;
+    return t ? h('div', { class: 'card' }, [h('h3', {}, '課程費用包含'), h('div', { class: 'meta' }, t)]) : null;
+  }
+  function includesLine() {
+    var t = state.config.courseIncludes;
+    return t ? h('div', { class: 'meta' }, '費用包含：' + t) : null;
+  }
+
   function showLocations() {
     setTab('courses');
     state.location = null;
-    var nodes = [testBanner(), h('h2', {}, '選擇上課地點')];
+    var nodes = [testBanner(), includesCard(), h('h2', {}, '選擇上課地點')];
     allLocations().forEach(function (loc) {
       var list = state.courses.filter(function (c) { return c.location === loc; });
       var open = list.filter(function (c) { return !c.full; });
@@ -377,7 +387,8 @@
         h('h3', {}, c.title || (c.type + ' ' + c.location)),
         h('div', { class: 'meta' }, dateRange(c) + '｜' + c.location),
         h('div', { class: 'price' }, money(c.price) + ' /人'),
-        groupPriceLine(c)
+        groupPriceLine(c),
+        includesLine()
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '報名人數'),
         h('div', { class: 'row' }, [h('div', {}, ['一起報名的人數（含你）', perEl]), stepper('groupSize', maxGroup, 1)]),
