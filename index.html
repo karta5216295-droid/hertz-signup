@@ -308,13 +308,22 @@
   }
 
   function showForm(c) {
-    state.selected = c; state.scooters = 0; state.nights = 0; state.packages = 0; state.groupSize = 1; state.payMethod = 'CREDIT';
+    state.selected = c; state.scooters = 0; state.nights = 0; state.packages = 0; state.groupSize = 1; state.payMethod = 'CREDIT'; state.payPlan = c.deposit > 0 ? 'deposit' : 'full';
     var p = state.profile || {};
     var cfg = state.config;
     var daysToStart = Math.round((new Date(c.startDate + 'T00:00:00+08:00') - Date.now()) / 86400000);
     var atmOk = daysToStart >= 2;
 
     var totalEl = h('span', { class: 'price' }, money(c.price));
+    var totalLabel = h('span', {}, '應付總額');
+    var balanceEl = h('p', { class: 'muted', style: 'display:none;margin:6px 0 0' }, '');
+    var planDepLabel = h('span', {}, ''), planFullLabel = h('span', {}, '');
+    function planRadio(val, label) {
+      var r = h('input', { type: 'radio', name: 'payplan', value: val });
+      r.checked = state.payPlan === val;
+      r.addEventListener('change', function () { if (r.checked) { state.payPlan = val; updateTotal(); } });
+      return h('label', { class: 'check' }, [r, label]);
+    }
     var perEl = h('div', { class: 'muted' }, '');
     var groupNote = h('p', { class: 'muted', style: 'display:none' }, '');
     var pkg = cfg.pkg || {};
@@ -324,7 +333,14 @@
       var n = state.groupSize, pp = perPerson(c, n);
       if (state.packages > n) state.packages = n;
       pkgNum.textContent = String(state.packages);
-      totalEl.textContent = money(pp * n + state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice + (pkgOk ? state.packages * pkg.price : 0));
+      var dep = Math.min(c.deposit || 0, pp), addon = state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice + (pkgOk ? state.packages * pkg.price : 0);
+      var useDep = dep > 0 && state.payPlan === 'deposit';
+      totalEl.textContent = money((useDep ? dep * n : pp * n) + addon);
+      totalLabel.textContent = useDep ? '現在付（訂金' + (addon ? '＋加購' : '') + '）' : '應付總額';
+      balanceEl.style.display = useDep ? '' : 'none';
+      balanceEl.textContent = '尾款 ' + money((pp - dep) * n) + '，上課前一天匯款到赫茲帳戶（會再用 LINE 提醒你）。';
+      planDepLabel.textContent = '先付訂金 ' + money(dep) + ' / 人' + (pkgOk ? '（加購套裝一起付）' : '') + '，尾款 ' + money(pp - dep) + ' / 人上課前一天匯款';
+      planFullLabel.textContent = '一次付清 ' + money(pp) + ' / 人';
       perEl.textContent = n + ' 人 × ' + money(pp) + (pp < c.price ? '（團報優惠，每人省 ' + money(c.price - pp) + '）' : '');
       groupNote.style.display = n > 1 ? '' : 'none';
       groupNote.textContent = '由你一次付清 ' + n + ' 人的費用。同伴的資料可以由你代填，或付款後傳連結讓他們自己填。';
@@ -374,7 +390,7 @@
       if (onBehalf && !agree2.checked) { errBox.appendChild(h('div', { class: 'error' }, '請勾選「代填的同伴資料已取得本人同意」')); return; }
       submit.disabled = true; submit.textContent = '建立訂單中…';
       api('create', { courseId: c.id, profile: profile, groupSize: state.groupSize, companions: comp, agreeOnBehalf: onBehalf,
-        scooters: state.scooters, nights: state.nights, packages: pkgOk ? state.packages : 0, payMethod: state.payMethod, agreePolicy: true })
+        scooters: state.scooters, nights: state.nights, packages: pkgOk ? state.packages : 0, payMethod: state.payMethod, payPlan: state.payPlan, agreePolicy: true })
         .then(function (d) { submit.textContent = '前往付款頁…'; submitToGateway(d.payment); })
         .catch(function (e) {
           submit.disabled = false; submit.textContent = '確認報名並前往付款';
@@ -406,7 +422,7 @@
       !pkgOk ? null : h('div', { class: 'card' }, [h('h2', {}, '加購：' + (pkg.name || '學員優惠套裝')),
         h('div', { class: 'row' }, [h('div', {}, [money(pkg.price) + ' / 人',
             pkg.originalPrice > pkg.price ? h('span', { class: 'muted', style: 'text-decoration:line-through;margin-left:6px' }, '原價 ' + money(pkg.originalPrice)) : null,
-            h('div', { class: 'muted' }, '一人一份，跟學費一起付款')]),
+            h('div', { class: 'muted' }, c.deposit > 0 ? '一人一份，跟訂金一起付款' : '一人一份，跟學費一起付款')]),
           h('div', { class: 'stepper' }, [
             h('button', { type: 'button', onclick: function () { if (state.packages > 0) { state.packages--; updateTotal(); } } }, '−'),
             pkgNum,
@@ -420,6 +436,8 @@
         h('div', { class: 'row', style: 'margin-top:12px' }, [h('div', {}, ['住宿', h('div', { class: 'muted' }, money(cfg.lodgingPrice) + ' / 晚')]), stepper('nights', cfg.maxNights)]),
         h('p', { class: 'muted' }, '勾選後由赫茲統一代訂，費用一起付款。團報請填全團需要的數量。')
       ]),
+      !(c.deposit > 0) ? null : h('div', { class: 'card' }, [h('h2', {}, '付款方案'),
+        planRadio('deposit', planDepLabel), planRadio('full', planFullLabel)]),
       h('div', { class: 'card' }, [h('h2', {}, '付款方式'), payBox,
         h('p', { class: 'muted' }, (atmOk ? 'ATM 會給你一組專屬帳號，請在 ' + cfg.atmExpireDays + ' 天內轉帳，逾期名額會釋出。' : '開課前兩天內不能用 ATM 轉帳。') +
           (cfg.linePayEnabled ? '選 LINE Pay 會在 LINE 裡直接付款。' : '')),
@@ -430,7 +448,7 @@
         agree2Box
       ]),
       errBox,
-      h('div', { class: 'total' }, [h('div', { class: 'row' }, [h('span', {}, '應付總額'), totalEl]), submit])
+      h('div', { class: 'total' }, [h('div', { class: 'row' }, [totalLabel, totalEl]), balanceEl, submit])
     ]));
     updateTotal();
   }
@@ -457,9 +475,11 @@
       h('h3', {}, e.courseLabel),
       h('div', { class: 'meta' }, (e.location || '') + (e.meetingPoint ? '｜集合：' + e.meetingPoint : '')),
       isMember ? h('div', { class: 'meta' }, '團報 ' + g.size + ' 人，由主揪 ' + g.leaderName + ' 付款')
-        : h('div', { class: 'meta' }, '金額 ' + money(e.amount) + '｜' + (e.payMethod || '') +
+        : h('div', { class: 'meta' }, (e.payPlan === '訂金' ? '訂金' : '金額') + ' ' + money(e.amount) + '｜' + (e.payMethod || '') +
         ((e.scooters > 0 || e.nights > 0) ? '｜機車 ' + (e.scooters || 0) + ' 台、住宿 ' + (e.nights || 0) + ' 晚' : '') +
-        (e.packages > 0 ? '｜加購套裝 ' + e.packages + ' 份' : ''))
+        (e.packages > 0 ? '｜加購套裝 ' + e.packages + ' 份' : '')),
+      !isMember && e.balanceDue > 0 && (e.status === '已付款' || e.status === '待付款') ?
+        h('div', { class: 'meta' }, '尾款 ' + money(e.balanceDue) + (e.balancePaid ? '：教練已確認收到 ✓' : '：請在上課前一天匯款')) : null
     ];
     if (g && g.role === '主揪') {
       var total = g.members.length;
@@ -712,6 +732,7 @@
           h('div', {}, [h('b', {}, String(c.pending)), h('span', {}, '待付款')]),
           h('div', {}, [h('b', {}, String(c.seatsLeft)), h('span', {}, '剩餘名額')])
         ]),
+        c.balanceTodo ? h('p', { class: 'muted' }, '尾款未收：' + c.balanceTodo + ' 筆，共 ' + money(c.balanceTodoAmount)) : null,
         (c.scooters || c.nights || c.packages) ? h('p', { class: 'muted' }, '代訂合計：' + [c.packages ? '套裝（船票＋住宿＋機車）' + c.packages + ' 份' : '', c.scooters ? '機車 ' + c.scooters + ' 台' : '', c.nights ? '住宿 ' + c.nights + ' 晚' : ''].filter(String).join('、') + (c.bookingTodo ? '（還有 ' + c.bookingTodo + ' 筆沒訂）' : '（都訂好了）')) : null
       ]));
 
@@ -772,11 +793,23 @@
       });
       booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.packages ? '套裝（船票＋住宿＋機車）' + r.packages + ' 份' : '', r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + '：已訂好']);
     }
+    var balance = null;
+    if (r.balanceDue > 0 && r.status === '已付款') {
+      var bc = h('input', { type: 'checkbox' });
+      bc.checked = !!r.balancePaidAt;
+      bc.addEventListener('change', function () {
+        bc.disabled = true;
+        api('adminSetBalance', { enrollmentId: r.id, paid: bc.checked }).then(function () { bc.disabled = false; })
+          .catch(function (e) { bc.checked = !bc.checked; bc.disabled = false; alert(e.message); });
+      });
+      balance = h('label', { class: 'check' }, [bc, '尾款 ' + money(r.balanceDue) + (r.groupSize > 1 ? '（團報合計）' : '') + '：已收到匯款']);
+    }
     return h('div', { class: 'card' }, [
       h('div', { class: 'row' }, [h('h3', {}, r.name), h('span', { class: 'badge ' + (STATUS_BADGE[r.status] || '') }, r.status)]),
       info ? h('div', { class: 'meta' }, info) : null,
       h('div', { class: 'meta' }, [telLink(r.phone), body ? '　' + body : '']),
       !isNone(p.health) ? h('div', { class: 'healthwarn' }, '身體狀況：' + p.health) : null,
+      balance,
       booking,
       r.prepTotal ? h('div', { class: 'meta' }, '預習完成 ' + r.prepDone + ' / ' + r.prepTotal) : null,
       h('details', {}, [h('summary', {}, '更多資料'),
