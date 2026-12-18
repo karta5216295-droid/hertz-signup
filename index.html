@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>赫茲自由潛水｜課程報名</title>
+<!--CONFIG-->
+<script src="config.js"></script>
+<!--/CONFIG-->
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { --brand:#0B5394; --brand2:#1F7AC4; --bg:#f2f6fa; --ink:#1d2a3a; --muted:#6b7a8c; --line:#dde5ee; --warn:#C0392B; --ok:#1E8449; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  header { background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:18px 18px 22px; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.5px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  nav { display:flex; gap:8px; padding:10px 14px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav button { flex:1; border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px; font-size:15px; color:var(--ink); }
+  nav button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  main { padding:14px; max-width:560px; margin:0 auto 80px; }
+  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(16,40,70,.06); }
+  .course { cursor:pointer; border:2px solid transparent; }
+  .course.full { opacity:.55; cursor:default; }
+  .course h3 { margin:0 0 4px; font-size:17px; }
+  .meta { color:var(--muted); font-size:14px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .price { font-weight:700; color:var(--brand); font-size:18px; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#e8f0fa; color:var(--brand); margin-right:6px; }
+  .badge.test { background:#fff3cd; color:#8a6d00; }
+  .badge.warn { background:#fdecea; color:var(--warn); }
+  .badge.ok { background:#e6f4ea; color:var(--ok); }
+  label { display:block; font-size:14px; color:var(--muted); margin:12px 0 4px; }
+  label .req { color:var(--warn); }
+  input, textarea, select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  textarea { min-height:84px; resize:vertical; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stepper { display:flex; align-items:center; gap:10px; }
+  .stepper button { width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:20px; }
+  .stepper span { min-width:28px; text-align:center; font-weight:700; }
+  .pay { display:flex; gap:8px; }
+  .pay label { flex:1; margin:0; border:1px solid var(--line); border-radius:10px; padding:12px; color:var(--ink); text-align:center; }
+  .pay input { display:none; }
+  .pay label.on { border-color:var(--brand); background:#eef4fb; font-weight:600; }
+  .pay label.disabled { opacity:.45; }
+  .policy { white-space:pre-wrap; font-size:13px; color:#3d4a5c; background:#f7f9fc; border:1px solid var(--line); border-radius:10px; padding:10px; max-height:180px; overflow:auto; }
+  .check { display:flex; gap:10px; align-items:flex-start; margin-top:10px; color:var(--ink); font-size:15px; }
+  .check input { width:20px; height:20px; margin-top:3px; }
+  .btn { display:block; width:100%; border:0; border-radius:12px; padding:14px; font-size:17px; font-weight:700; background:var(--brand); color:#fff; margin-top:14px; text-align:center; text-decoration:none; }
+  .btn.ghost { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  .btn.small { display:inline-block; width:auto; padding:8px 14px; font-size:14px; margin-top:8px; }
+  .btn:disabled { opacity:.5; }
+  .total { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); margin:0 -14px -14px; }
+  .notice { background:#fff3cd; color:#6d5600; border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .error { background:#fdecea; color:var(--warn); border-radius:10px; padding:10px 12px; font-size:15px; margin-bottom:12px; }
+  .prep { display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--line); padding:8px 0; font-size:14px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .center { text-align:center; padding:40px 0; color:var(--muted); }
+  .opt { display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:8px; }
+  .opt input { width:20px; height:20px; }
+  h2 { font-size:18px; margin:4px 0 10px; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; white-space:nowrap; color:var(--ink); }
+  .chip.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .stats { margin-top:10px; text-align:center; }
+  .stats div { background:#f7f9fc; border-radius:10px; padding:8px 4px; }
+  .stats b { display:block; font-size:20px; color:var(--brand); }
+  .stats span { font-size:12px; color:var(--muted); }
+  .healthwarn { background:#fdecea; color:var(--warn); border-radius:8px; padding:6px 10px; font-size:14px; margin-top:8px; white-space:pre-wrap; }
+  details { margin-top:8px; }
+  summary { color:var(--brand); font-size:14px; cursor:pointer; }
+  .kv { display:flex; gap:8px; font-size:14px; padding:3px 0; }
+  .kv span:first-child { color:var(--muted); min-width:80px; flex:none; }
+  .kv span:last-child { white-space:pre-wrap; word-break:break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HERTZ 赫茲自由潛水</h1>
+  <p>課程報名</p>
+</header>
+<nav>
+  <button id="tabCourses" class="on" onclick="go('courses')">課程報名</button>
+  <button id="tabMy" onclick="go('my')">我的報名</button>
+  <button id="tabAdmin" onclick="go('admin')" style="display:none">教練</button>
+</nav>
+<main id="app"><div class="center">載入中…</div></main>
+
+<script>
+(function () {
+  'use strict';
+  var CFG = window.HERTZ_CONFIG || {};
+  var state = { profile: null, courses: [], config: {}, user: null, location: null, selected: null, scooters: 0, nights: 0, payMethod: 'CREDIT' };
+  var app = document.getElementById('app');
+
+  /* ---------- 小工具（所有文字都以 textContent 放入，避免 XSS） ---------- */
+  function h(tag, attrs, children) {
+    var el = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === undefined || v === null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k.indexOf('on') === 0 && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    (Array.isArray(children) ? children : [children]).forEach(function (c) {
+      if (c === undefined || c === null || c === false) return;
+      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    });
+    return el;
+  }
+  function render(nodes) { app.innerHTML = ''; (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) app.appendChild(n); }); window.scrollTo(0, 0); }
+  function money(n) { return 'NT$ ' + Number(n || 0).toLocaleString(); }
+  function dateRange(c) { return c.startDate + (c.endDate && c.endDate !== c.startDate ? ' – ' + c.endDate.slice(5) : ''); }
+  /** 每人價格：2 人用團報價、3 人以上用 3 人價（與後端相同規則） */
+  function perPerson(c, n) { return n >= 2 ? (c.price2 || c.price) : c.price; }
+  function groupPriceLine(c) {
+    return c.price2 && c.price2 < c.price
+      ? h('div', { class: 'meta', style: 'color:#1E8449' }, '2 人團報 ' + money(c.price2) + '/人（每人省 ' + money(c.price - c.price2) + '）') : null;
+  }
+  function shareUrl(text) { return 'https://line.me/R/share?text=' + encodeURIComponent(text); }
+  function loading(text) { render(h('div', { class: 'center' }, text || '處理中…')); }
+  function showError(msg, back) {
+    render([h('div', { class: 'error' }, msg), back ? h('button', { class: 'btn ghost', onclick: back }, '返回') : null]);
+  }
+  function params() { var q = {}; new URLSearchParams(location.search).forEach(function (v, k) { q[k] = v; }); return q; }
+
+  function api(action, body) {
+    body = body || {};
+    body.action = action;
+    body.idToken = liff.getIDToken();
+    return fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) { var e = new Error(res.error || '發生錯誤'); e.detail = res.detail; throw e; }
+        return res.data;
+      });
+  }
+
+  /** 把藍新表單欄位做成表單並送出 */
+  function submitToGateway(payment) {
+    var f = h('form', { method: 'POST', action: payment.gateway });
+    Object.keys(payment.fields).forEach(function (k) { f.appendChild(h('input', { type: 'hidden', name: k, value: payment.fields[k] })); });
+    document.body.appendChild(f);
+    f.submit();
+  }
+
+  function setTab(name) {
+    document.getElementById('tabCourses').className = name === 'courses' ? 'on' : '';
+    document.getElementById('tabMy').className = name === 'my' ? 'on' : '';
+    document.getElementById('tabAdmin').className = name === 'admin' ? 'on' : '';
+  }
+
+  window.go = function (view) {
+    if (view === 'my') return showMy();
+    if (view === 'admin') return showAdmin();
+    return showCourses();
+  };
+
+  function testBanner() {
+    return state.config.paymentEnv !== 'production'
+      ? h('div', { class: 'notice' }, '測試模式：付款走藍新測試環境，不會真的扣款。測試信用卡號 4000-2211-1111-1111，有效期限填未來日期，末三碼任意。')
+      : null;
+  }
+
+  /* ---------- 選地點 ---------- */
+  function allLocations() {
+    var locs = (state.config.locations || []).slice();
+    state.courses.forEach(function (c) { if (c.location && locs.indexOf(c.location) < 0) locs.push(c.location); });
+    return locs;
+  }
+
+  function showLocations() {
+    setTab('courses');
+    state.location = null;
+    var nodes = [testBanner(), h('h2', {}, '選擇上課地點')];
+    allLocations().forEach(function (loc) {
+      var list = state.courses.filter(function (c) { return c.location === loc; });
+      var open = list.filter(function (c) { return !c.full; });
+      nodes.push(h('div', { class: 'card course' + (list.length ? '' : ' full'), onclick: function () { if (list.length) { state.location = loc; showCourses(); } } }, [
+        h('div', { class: 'row' }, [h('h3', {}, loc), list.length ? h('span', { class: 'badge ok' }, open.length + ' 個梯次可報名') : h('span', { class: 'badge' }, '尚未開放')]),
+        h('div', { class: 'meta' }, list.length ? '最近一梯：' + dateRange(list[0]) + '｜' + list.map(function (c) { return c.type; }).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、')
+          : '新梯次公布後會在官方帳號通知')
+      ]));
+    });
+    nodes.push(h('p', { class: 'muted' }, state.config.contactText || ''));
+    render(nodes);
+  }
+
+  /* ---------- 梯次列表（某地點） ---------- */
+  function showCourses() {
+    setTab('courses');
+    if (!state.location) return showLocations();
+    var list = state.courses.filter(function (c) { return c.location === state.location; });
+    var nodes = [testBanner(), h('button', { class: 'btn ghost small', onclick: showLocations }, '← 換地點'), h('h2', {}, state.location + '的梯次')];
+    if (!list.length) nodes.push(h('div', { class: 'card center' }, state.location + '目前沒有開放報名的梯次，新梯次公布後會在官方帳號通知。'));
+    list.forEach(function (c) {
+      nodes.push(h('div', { class: 'card course' + (c.full ? ' full' : ''), onclick: function () { if (!c.full) showForm(c); } }, [
+        h('div', {}, [c.isTest ? h('span', { class: 'badge test' }, '測試梯次') : null, h('span', { class: 'badge' }, c.type),
+          c.full ? h('span', { class: 'badge warn' }, '額滿') : h('span', { class: 'badge ok' }, '剩 ' + c.seatsLeft + ' 位')]),
+        h('h3', {}, c.title || (c.type + ' ' + c.location)),
+        h('div', { class: 'meta' }, dateRange(c) + '｜' + c.location + (c.coach ? '｜教練 ' + c.coach : '')),
+        h('div', { class: 'row' }, [h('span', { class: 'muted' }, c.meetingPoint ? '集合：' + c.meetingPoint : ''), h('span', { class: 'price' }, money(c.price) + ' /人')]),
+        groupPriceLine(c)
+      ]));
+    });
+    nodes.push(h('p', { class: 'muted' }, state.config.contactText || ''));
+    render(nodes);
+  }
+
+  /* ---------- 報名表 ---------- */
+  var FIELDS = [
+    ['name', '姓名 Name', 'text', true],
+    ['phone', '手機號碼 Mobile', 'tel', true],
+    ['email', 'E-mail（請填常用信箱，用來申辦 AIDA 系統帳號）', 'email', true],
+    ['birthday', '生日 Date of Birth', 'date', true],
+    ['address', '通訊地址 Address', 'text', false],
+    ['instagram', 'Instagram（課程照片會標記你，沒有可留空）', 'text', false]
+  ];
+
+  /** pre 是欄位 id 的前綴：自己的資料用 f_，代填同伴用 c2_、c3_… */
+  function field(key, label, type, req, value, pre) {
+    pre = pre || 'f_';
+    return h('div', {}, [h('label', { for: pre + key }, [label, req ? h('span', { class: 'req' }, ' *') : null]),
+      type === 'textarea' ? h('textarea', { id: pre + key, value: value || '' }) : h('input', { id: pre + key, type: type, value: value || '' })]);
+  }
+  function val(id, pre) { var el = document.getElementById((pre || 'f_') + id); return el ? el.value.trim() : ''; }
+
+  /** 基本資料＋身體狀況兩張卡（報名、代填同伴、同伴加入共用） */
+  function profileCards(p, hint, pre, who) {
+    pre = pre || 'f_'; who = who || '';
+    return [
+      h('div', { class: 'card' }, [h('h2', {}, who + '基本資料'), hint ? h('p', { class: 'muted' }, hint) : null]
+        .concat(FIELDS.map(function (f) { return field(f[0], f[1], f[2], f[3], p[f[0]], pre); }))
+        .concat([
+          h('label', {}, ['身高 / 體重 / 腳號（Height / Weight / Foot Length）', h('span', { class: 'req' }, ' *')]),
+          h('div', { class: 'grid3' }, [
+            h('input', { id: pre + 'height', placeholder: '身高 cm', inputmode: 'decimal', value: p.height || '' }),
+            h('input', { id: pre + 'weight', placeholder: '體重 kg', inputmode: 'decimal', value: p.weight || '' }),
+            h('input', { id: pre + 'footSize', placeholder: '腳號', inputmode: 'decimal', value: p.footSize || '' })
+          ]),
+          field('emergencyName', '緊急聯絡人姓名', 'text', true, p.emergencyName, pre),
+          field('emergencyPhone', '緊急聯絡人電話', 'tel', true, p.emergencyPhone, pre)
+        ])),
+      h('div', { class: 'card' }, [h('h2', {}, who + '身體狀況與經驗'),
+        field('health', '是否曾患有呼吸道疾病（氣喘、氣胸、支氣管炎、中耳炎、鼻竇炎等）、心血管疾病（心臟病或動過心血管手術）、高血壓、糖尿病等慢性疾病？如有懷孕必須告知。沒有請填「無」。', 'textarea', true, p.health, pre),
+        field('waterExp', '水上運動經驗（水肺、浮潛、衝浪等）', 'textarea', false, p.waterExp, pre),
+        field('source', '從哪裡得知我們的呢？', 'text', false, p.source, pre)
+      ])
+    ];
+  }
+  function collectProfile(pre) {
+    var profile = {};
+    FIELDS.forEach(function (f) { profile[f[0]] = val(f[0], pre); });
+    ['height', 'weight', 'footSize', 'emergencyName', 'emergencyPhone', 'health', 'waterExp', 'source'].forEach(function (k) { profile[k] = val(k, pre); });
+    return profile;
+  }
+
+  /** 表單裡第 i 位同伴：主揪代填，或付款後傳連結讓他自己填 */
+  function companionBlock(i, onChange) {
+    var b = { i: i, mode: 'fill' };
+    var pre = 'c' + i + '_';
+    var fillBox = h('div', {}, profileCards({}, '請填同伴本人的資料（AIDA 報名要用）。之後他點你傳的連結，可以再確認修改。', pre, '同伴 ' + i + '：'));
+    var linkHint = h('p', { class: 'muted', style: 'display:none' }, '付款後在「我的報名」按「傳連結給同伴」，他用自己的 LINE 填資料。');
+    var toggle = h('div', { class: 'pay' });
+    function draw() {
+      toggle.innerHTML = '';
+      [['fill', '我幫他填'], ['link', '付款後傳連結給他填']].forEach(function (m) {
+        toggle.appendChild(h('label', { class: b.mode === m[0] ? 'on' : '', onclick: function () { b.mode = m[0]; draw(); onChange(); } }, m[1]));
+      });
+      fillBox.style.display = b.mode === 'fill' ? '' : 'none';
+      linkHint.style.display = b.mode === 'link' ? '' : 'none';
+    }
+    draw();
+    b.el = h('div', {}, [h('div', { class: 'card' }, [h('h2', {}, '同伴 ' + i), toggle, linkHint]), fillBox]);
+    b.value = function () { return b.mode === 'fill' ? { mode: 'fill', profile: collectProfile(pre) } : { mode: 'link' }; };
+    return b;
+  }
+
+  function showForm(c) {
+    state.selected = c; state.scooters = 0; state.nights = 0; state.groupSize = 1; state.payMethod = 'CREDIT';
+    var p = state.profile || {};
+    var cfg = state.config;
+    var daysToStart = Math.round((new Date(c.startDate + 'T00:00:00+08:00') - Date.now()) / 86400000);
+    var atmOk = daysToStart >= 2;
+
+    var totalEl = h('span', { class: 'price' }, money(c.price));
+    var perEl = h('div', { class: 'muted' }, '');
+    var groupNote = h('p', { class: 'muted', style: 'display:none' }, '');
+    function updateTotal() {
+      var n = state.groupSize, pp = perPerson(c, n);
+      totalEl.textContent = money(pp * n + state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice);
+      perEl.textContent = n + ' 人 × ' + money(pp) + (pp < c.price ? '（團報優惠，每人省 ' + money(c.price - pp) + '）' : '');
+      groupNote.style.display = n > 1 ? '' : 'none';
+      groupNote.textContent = '由你一次付清 ' + n + ' 人的費用。同伴的資料可以由你代填，或付款後傳連結讓他們自己填。';
+      updateCompanions();
+    }
+    var maxGroup = Math.max(1, Math.min(cfg.maxGroupSize || 1, c.seatsLeft || 1));
+    var companions = [];
+    for (var ci = 2; ci <= maxGroup; ci++) companions.push(companionBlock(ci, function () { updateCompanions(); }));
+    var agree2 = h('input', { type: 'checkbox', id: 'agree2' });
+    var agree2Box = h('label', { class: 'check', for: 'agree2', style: 'display:none' }, [agree2, '我代填的同伴資料都已取得本人同意，也已讓他們知道退改規則']);
+    function activeCompanions() { return companions.filter(function (b) { return b.i <= state.groupSize; }); }
+    function updateCompanions() {
+      companions.forEach(function (b) { b.el.style.display = b.i <= state.groupSize ? '' : 'none'; });
+      agree2Box.style.display = activeCompanions().some(function (b) { return b.mode === 'fill'; }) ? '' : 'none';
+    }
+    function stepper(key, max, min) {
+      min = min || 0;
+      var num = h('span', {}, String(state[key]));
+      return h('div', { class: 'stepper' }, [
+        h('button', { type: 'button', onclick: function () { if (state[key] > min) { state[key]--; num.textContent = state[key]; updateTotal(); } } }, '−'),
+        num,
+        h('button', { type: 'button', onclick: function () { if (state[key] < max) { state[key]++; num.textContent = state[key]; updateTotal(); } } }, '+')
+      ]);
+    }
+    var payBox = h('div', { class: 'pay' });
+    function drawPay() {
+      payBox.innerHTML = '';
+      [['CREDIT', '信用卡'], ['VACC', 'ATM 轉帳']].forEach(function (m) {
+        var disabled = m[0] === 'VACC' && !atmOk;
+        payBox.appendChild(h('label', { class: (state.payMethod === m[0] ? 'on' : '') + (disabled ? ' disabled' : ''),
+          onclick: function () { if (!disabled) { state.payMethod = m[0]; drawPay(); } } }, m[1]));
+      });
+    }
+    drawPay();
+
+    var errBox = h('div', {});
+    var agree = h('input', { type: 'checkbox', id: 'agree' });
+    var submit = h('button', { class: 'btn', onclick: onSubmit }, '確認報名並前往付款');
+
+    function onSubmit() {
+      errBox.innerHTML = '';
+      var profile = collectProfile();
+      var comp = activeCompanions().map(function (b) { return b.value(); });
+      var onBehalf = comp.some(function (x) { return x.mode === 'fill'; });
+      if (!agree.checked) { errBox.appendChild(h('div', { class: 'error' }, '請閱讀並勾選同意退改規則')); return; }
+      if (onBehalf && !agree2.checked) { errBox.appendChild(h('div', { class: 'error' }, '請勾選「代填的同伴資料已取得本人同意」')); return; }
+      submit.disabled = true; submit.textContent = '建立訂單中…';
+      api('create', { courseId: c.id, profile: profile, groupSize: state.groupSize, companions: comp, agreeOnBehalf: onBehalf,
+        scooters: state.scooters, nights: state.nights, payMethod: state.payMethod, agreePolicy: true })
+        .then(function (d) { submit.textContent = '前往付款頁…'; submitToGateway(d.payment); })
+        .catch(function (e) {
+          submit.disabled = false; submit.textContent = '確認報名並前往付款';
+          errBox.appendChild(h('div', { class: 'error' }, e.message));
+          if (e.detail && e.detail.indexOf('pending:') === 0) errBox.appendChild(h('button', { class: 'btn ghost', onclick: function () { showMy(); } }, '到我的報名繼續付款'));
+          errBox.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    render([
+      testBanner(),
+      h('button', { class: 'btn ghost small', onclick: showCourses }, '← 換梯次'),
+      h('div', { class: 'card' }, [
+        c.isTest ? h('span', { class: 'badge test' }, '測試梯次') : null, h('span', { class: 'badge' }, c.type),
+        h('h3', {}, c.title || (c.type + ' ' + c.location)),
+        h('div', { class: 'meta' }, dateRange(c) + '｜' + c.location),
+        h('div', { class: 'price' }, money(c.price) + ' /人'),
+        groupPriceLine(c)
+      ]),
+      h('div', { class: 'card' }, [h('h2', {}, '報名人數'),
+        h('div', { class: 'row' }, [h('div', {}, ['一起報名的人數（含你）', perEl]), stepper('groupSize', maxGroup, 1)]),
+        maxGroup < (cfg.maxGroupSize || 1) ? h('p', { class: 'muted' }, '這個梯次只剩 ' + c.seatsLeft + ' 個名額。') : null,
+        h('p', { class: 'muted' }, '超過 ' + (cfg.maxGroupSize || 1) + ' 人一起報名，請直接私訊教練。'),
+        groupNote
+      ])
+    ].concat(profileCards(p, state.profile ? '已帶入你上次填的資料，有變動請直接修改。' : (null)))
+     .concat(companions.map(function (b) { return b.el; })).concat([
+      !cfg.addonsEnabled ? null : h('div', { class: 'card' }, [h('h2', {}, '代訂機車與住宿'),
+        h('div', { class: 'row' }, [h('div', {}, ['機車', h('div', { class: 'muted' }, money(cfg.scooterPrice) + ' / 台（整個梯次）')]), stepper('scooters', cfg.maxScooters)]),
+        h('div', { class: 'row', style: 'margin-top:12px' }, [h('div', {}, ['住宿', h('div', { class: 'muted' }, money(cfg.lodgingPrice) + ' / 晚')]), stepper('nights', cfg.maxNights)]),
+        h('p', { class: 'muted' }, '勾選後由赫茲統一代訂，費用一起付款。團報請填全團需要的數量。')
+      ]),
+      h('div', { class: 'card' }, [h('h2', {}, '付款方式'), payBox,
+        h('p', { class: 'muted' }, state.payMethod === 'VACC' || atmOk ? 'ATM 會給你一組專屬帳號，請在 ' + cfg.atmExpireDays + ' 天內轉帳，逾期名額會釋出。' : '開課前兩天內只能用信用卡付款。')
+      ]),
+      h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, cfg.policyText || ''),
+        h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確']),
+        agree2Box
+      ]),
+      errBox,
+      h('div', { class: 'total' }, [h('div', { class: 'row' }, [h('span', {}, '應付總額'), totalEl]), submit])
+    ]));
+    updateTotal();
+  }
+
+  /* ---------- 我的報名 ---------- */
+  var STATUS_BADGE = { '已付款': 'ok', '待付款': '', '逾期': 'warn', '已取消': 'warn', '待選擇': 'warn', '待退款': '', '已退款': '' };
+
+  function showMy(flash) {
+    setTab('my'); loading('讀取你的報名…');
+    api('my').then(function (d) {
+      var nodes = [testBanner()];
+      if (flash) nodes.push(h('div', { class: 'notice' }, flash));
+      nodes.push(h('h2', {}, '我的報名'));
+      if (!d.enrollments.length) nodes.push(h('div', { class: 'card center' }, '還沒有報名紀錄'));
+      d.enrollments.forEach(function (e) { nodes.push(myCard(e)); });
+      render(nodes);
+    }).catch(function (e) { showError(e.message); });
+  }
+
+  function myCard(e) {
+    var g = e.group, isMember = !!(g && g.role === '團員');
+    var kids = [
+      h('div', {}, [h('span', { class: 'badge ' + (STATUS_BADGE[e.status] || '') }, e.status), h('span', { class: 'muted' }, '編號 ' + e.id)]),
+      h('h3', {}, e.courseLabel),
+      h('div', { class: 'meta' }, (e.location || '') + (e.meetingPoint ? '｜集合：' + e.meetingPoint : '')),
+      isMember ? h('div', { class: 'meta' }, '團報 ' + g.size + ' 人，由主揪 ' + g.leaderName + ' 付款')
+        : h('div', { class: 'meta' }, '金額 ' + money(e.amount) + '｜' + (e.payMethod || '') +
+        ((e.scooters > 0 || e.nights > 0) ? '｜機車 ' + (e.scooters || 0) + ' 台、住宿 ' + (e.nights || 0) + ' 晚' : ''))
+    ];
+    if (g && g.role === '主揪') {
+      var total = g.members.length;
+      var filled = g.members.filter(function (m) { return m.name; }).length;
+      var linked = g.members.filter(function (m) { return m.linked; }).length;
+      kids.push(h('div', { class: 'card', style: 'background:#f7f9fc;margin:10px 0 0;box-shadow:none' }, [
+        h('div', {}, [h('span', { class: 'badge' }, '團報 ' + g.size + ' 人'), h('span', { class: 'muted' }, '同伴資料 ' + filled + ' / ' + total + '｜已連結 LINE ' + linked + ' / ' + total)]),
+        h('div', { class: 'meta' }, g.members.map(function (m) { return m.name ? m.name + (m.linked ? '（已連結 LINE）' : '（未連結 LINE）') : '（待填寫）'; }).join('、')),
+        linked < total ? h('p', { class: 'muted' }, filled > linked ? '未連結 LINE 的同伴收不到上課通知，請把連結傳給他們確認資料。' : '請把連結傳給同伴填資料。') : null,
+        linked < total ? h('a', { class: 'btn small', href: shareUrl('我幫我們報了赫茲自由潛水「' + e.courseLabel + '」（團報 ' + g.size + ' 人），請點連結填寫或確認你的資料，之後的上課通知會傳到你的 LINE：\n' + g.joinUrl) }, '傳連結給同伴') : null,
+        linked < total ? h('div', { class: 'muted', style: 'word-break:break-all;margin-top:6px' }, g.joinUrl) : null
+      ]));
+    }
+    if (isMember && (e.status === '待付款' || e.status === '逾期')) {
+      kids.push(h('p', { class: 'muted' }, '等主揪 ' + g.leaderName + ' 付款後就完成報名。'));
+    } else if (e.status === '待付款' || e.status === '逾期') {
+      if (e.status === '待付款' && e.payMethod === 'ATM 轉帳') kids.push(h('p', { class: 'muted' }, '請在 ' + (e.holdUntil || '').slice(0, 10) + ' 前完成 ATM 轉帳。'));
+      if (e.status === '逾期') kids.push(h('p', { class: 'muted' }, '保留時間已過，名額若還有可以重新付款。'));
+      kids.push(h('div', {}, [
+        h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'CREDIT', this); } }, '用信用卡付款'), ' ',
+        h('button', { class: 'btn small ghost', onclick: function () { payAgain(e.id, 'VACC', this); } }, '取得 ATM 帳號')
+      ]));
+    }
+    if (e.status === '已付款') {
+      if (e.groupLink) kids.push(h('a', { class: 'btn small', href: e.groupLink }, '加入課程群組'));
+      else kids.push(h('p', { class: 'muted' }, '課程群組開好後會傳邀請連結給你。'));
+      if (e.prep && e.prep.length) {
+        kids.push(h('div', { class: 'muted', style: 'margin-top:10px' }, '課前預習'));
+        e.prep.forEach(function (p) {
+          var right;
+          if (p.done) right = h('span', { class: 'badge ok' }, '已完成');
+          else if (!p.due) right = h('span', { class: 'muted' }, '尚未開始');
+          else if (p.needDone) right = h('button', { class: 'btn small ghost', onclick: function () { prepDone(e.id, p.key, this); } }, '我已完成');
+          else right = null;
+          kids.push(h('div', { class: 'prep' }, [p.due && p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.title) : h('span', {}, p.title), right]));
+        });
+      }
+    }
+    if (e.status === '待選擇' && isMember) {
+      kids.push(h('p', {}, '這個梯次因天候取消，改期或退款由主揪 ' + g.leaderName + ' 替整團決定。'));
+    } else if (e.status === '待選擇') {
+      kids.push(h('p', {}, '這個梯次因天候取消，請在 ' + (e.choiceDeadline || '') + ' 前選擇改期或退款' + (g ? '（會套用到整團 ' + g.size + ' 人）' : '') + '。'));
+      kids.push(h('button', { class: 'btn small', onclick: function () { showCancel(e.id); } }, '選擇改期或退款'));
+    }
+    return h('div', { class: 'card' }, kids);
+  }
+
+  function payAgain(id, method, btn) {
+    btn.disabled = true; btn.textContent = '處理中…';
+    api('payAgain', { enrollmentId: id, payMethod: method })
+      .then(function (d) { submitToGateway(d.payment); })
+      .catch(function (e) { btn.disabled = false; alert(e.message); showMy(); });
+  }
+
+  function prepDone(id, key, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    return api('prepDone', { enrollmentId: id, key: key }).then(function () { showMy('已記錄完成，加油！'); })
+      .catch(function (e) { showError(e.message, function () { showMy(); }); });
+  }
+
+  /* ---------- 同伴加入團報 ---------- */
+  function showJoin(groupId) {
+    setTab('courses'); loading('讀取團報資訊…');
+    api('groupInfo', { groupId: groupId }).then(function (info) {
+      var head = h('div', { class: 'card' }, [h('span', { class: 'badge' }, '團報 ' + info.groupSize + ' 人'),
+        h('h3', {}, info.courseLabel), h('div', { class: 'meta' }, (info.location || '') + '｜主揪：' + info.leaderName),
+        h('p', { class: 'muted' }, info.paid ? '主揪已經付款，填完資料就完成報名。' : '主揪還沒付款，你先填資料，主揪付款後就完成報名。')]);
+      if (!info.canJoin) {
+        return render([testBanner(), head, h('div', { class: 'notice' }, info.reason),
+          h('button', { class: 'btn', onclick: function () { showMy(); } }, '查看我的報名')]);
+      }
+      function joinForm(profile, hint, slotId, lookupPhone) {
+        var errBox = h('div', {});
+        var agree = h('input', { type: 'checkbox', id: 'agree' });
+        var submit = h('button', { class: 'btn', onclick: function () {
+          errBox.innerHTML = '';
+          if (!agree.checked) { errBox.appendChild(h('div', { class: 'error' }, '請閱讀並勾選同意退改規則')); return; }
+          submit.disabled = true; submit.textContent = '送出中…';
+          api('joinGroup', { groupId: groupId, profile: collectProfile(), agreePolicy: true, slotId: slotId, lookupPhone: lookupPhone }).then(function (r) {
+            showMy(r.paid ? '完成！你已加入團報，確認訊息會傳到 LINE。' : '已加入團報，等主揪付款後就完成報名。');
+          }).catch(function (x) { submit.disabled = false; submit.textContent = '送出我的資料'; errBox.appendChild(h('div', { class: 'error' }, x.message)); errBox.scrollIntoView({ behavior: 'smooth' }); });
+        } }, slotId ? '確認資料並加入' : '送出我的資料');
+        render([testBanner(), head].concat(profileCards(profile, hint)).concat([
+          h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, state.config.policyText || ''),
+            h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確'])]),
+          errBox, submit
+        ]));
+      }
+      var mine = state.profile || {};
+      if (!info.filledSlots) {
+        return joinForm(mine, state.profile ? '已帶入你上次填的資料，有變動請直接修改。' : '費用由主揪付，你只要填自己的資料。', '', '');
+      }
+      // 主揪幫部分同伴代填過資料：先用手機號碼找到自己的名額
+      var phoneIn = h('input', { id: 'f_lookup', type: 'tel', placeholder: '09xxxxxxxx', value: mine.phone || '' });
+      var err = h('div', {});
+      var next = h('button', { class: 'btn', onclick: function () {
+        err.innerHTML = ''; next.disabled = true;
+        api('groupLookup', { groupId: groupId, phone: phoneIn.value }).then(function (r) {
+          if (r.found) {
+            var merged = {}; Object.keys(r.profile).forEach(function (k) { merged[k] = r.profile[k] || mine[k] || ''; });
+            joinForm(merged, '這是主揪幫你填的資料，請確認，有錯直接修改。', r.slotId, phoneIn.value);
+          } else {
+            joinForm(state.profile ? mine : { phone: phoneIn.value }, '主揪沒有幫你填資料，請填你自己的資料。', '', '');
+          }
+        }).catch(function (x) { next.disabled = false; err.appendChild(h('div', { class: 'error' }, x.message)); });
+      } }, '下一步');
+      render([testBanner(), head,
+        h('div', { class: 'card' }, [h('h2', {}, '輸入你的手機號碼'),
+          h('p', { class: 'muted' }, '主揪可能已經幫你填好資料，輸入手機號碼就能找到你的名額。'), phoneIn]),
+        err, next]);
+    }).catch(function (e) { showError(e.message, function () { showLocations(); }); });
+  }
+
+  /* ---------- 取消後：改期或退款 ---------- */
+  function showCancel(id) {
+    setTab('my'); loading();
+    api('cancelOptions', { enrollmentId: id }).then(function (d) {
+      var e = d.enrollment;
+      if (e.status !== '待選擇') return showMy('這筆報名目前狀態：' + e.status);
+      if (d.memberOnly) return showMy('這是團報，改期或退款由主揪 ' + d.leaderName + ' 替整團決定，決定後會通知你。');
+      var choice = null, courseId = null;
+      var errBox = h('div', {});
+      var optBox = h('div', {});
+      d.options.forEach(function (c) {
+        var r = h('input', { type: 'radio', name: 'resch', onchange: function () { choice = 'reschedule'; courseId = c.id; refundBox.style.display = 'none'; } });
+        optBox.appendChild(h('label', { class: 'opt' }, [r, h('div', {}, [h('div', {}, (c.isTest && (c.title || '').indexOf('測試') < 0 ? '【測試】' : '') + (c.title || c.type) + '｜' + dateRange(c)),
+          h('div', { class: 'muted' }, c.location + '｜剩 ' + c.seatsLeft + ' 位')])]));
+      });
+      if (!d.options.length) optBox.appendChild(h('p', { class: 'muted' }, '目前沒有可改期的梯次。可以先不選，等新梯次開出來再改；或選擇退款。'));
+
+      var refundRadio = h('input', { type: 'radio', name: 'resch', onchange: function () { choice = 'refund'; courseId = null; refundBox.style.display = ''; } });
+      var refundBox = h('div', { style: 'display:none' }, d.needBankAccount ? [
+        h('p', { class: 'muted' }, '你是用 ATM 付款，請填退款帳號。退款完成後系統會刪除這組帳號。'),
+        field('bankCode', '銀行代碼（3 碼）', 'text', true, ''),
+        field('bankAccount', '帳號', 'text', true, ''),
+        field('accountName', '戶名', 'text', true, '')
+      ] : [h('p', { class: 'muted' }, '會退回你付款的信用卡，入帳時間依發卡銀行。')]);
+
+      var submit = h('button', { class: 'btn', onclick: function () {
+        errBox.innerHTML = '';
+        if (!choice) { errBox.appendChild(h('div', { class: 'error' }, '請選擇改期梯次或退款')); return; }
+        var body = { enrollmentId: id, choice: choice, courseId: courseId };
+        if (choice === 'refund' && d.needBankAccount) { body.bankCode = val('bankCode'); body.bankAccount = val('bankAccount'); body.accountName = val('accountName'); }
+        if (!confirm(choice === 'refund' ? '確定申請退款 ' + money(e.paidAmount) + '？' : '確定改到這個梯次？')) return;
+        submit.disabled = true;
+        api('cancelChoice', body).then(function (r) {
+          showMy(r.choice === 'refund' ? '已收到退款申請，教練確認後會通知你。' : '改期完成：' + r.courseLabel);
+        }).catch(function (x) { submit.disabled = false; errBox.appendChild(h('div', { class: 'error' }, x.message)); });
+      } }, '送出');
+
+      render([
+        h('div', { class: 'card' }, [h('span', { class: 'badge warn' }, '天候取消'), h('h3', {}, e.courseLabel),
+          h('p', { class: 'muted' }, '原因：' + (e.cancelReason || '') + '｜已付 ' + money(e.paidAmount) + '｜請在 ' + (e.choiceDeadline || '') + ' 前選擇')]),
+        h('div', { class: 'card' }, [h('h2', {}, '改到其他梯次（免費）'), optBox]),
+        h('div', { class: 'card' }, [h('h2', {}, '或申請全額退費'), h('label', { class: 'opt' }, [refundRadio, '我要退款']), refundBox]),
+        errBox, submit,
+        h('button', { class: 'btn ghost', onclick: function () { showMy(); } }, '先不決定')
+      ]);
+    }).catch(function (e) { showError(e.message, function () { showMy(); }); });
+  }
+
+  /* ---------- 教練後台 ---------- */
+  var MODE_LABEL = { dry_run: '模擬（不會真的傳訊息）', test_only: '只傳給測試名單', live: '正式' };
+  function notice(text) { return text ? h('div', { class: 'notice' }, text) : null; }
+  function errorBox(text) { return h('div', { class: 'error' }, text); }
+  function kv(k, v) { return v || v === 0 ? h('div', { class: 'kv' }, [h('span', {}, k), h('span', {}, v)]) : null; }
+  function telLink(phone) { return phone ? h('a', { href: 'tel:' + String(phone).replace(/[^0-9+]/g, '') }, phone) : null; }
+  function isNone(t) { return /^(無|沒有|none|no|n\/a)?$/i.test(String(t || '').trim()); }
+
+  function showAdmin(courseId) {
+    setTab('admin'); loading('讀取後台…');
+    api('adminMe').then(function (me) {
+      if (me.status !== 'ok') {
+        return render([h('div', { class: 'card' }, [h('h2', {}, '教練後台'),
+          h('p', {}, me.status === 'requested' ? '已送出使用申請。' : '你的申請還在等管理員啟用。'),
+          h('p', { class: 'muted' }, '請管理員打開報名試算表的「教練」分頁，找到「' + (me.name || '你的 LINE 名稱') + '」那一列，勾選「啟用」並選權限，然後重新打開這個頁面。')])]);
+      }
+      document.getElementById('tabAdmin').style.display = '';
+      return courseId ? showAdminCourse(courseId) : showAdminHome();
+    }).catch(function (e) { showError(e.message); });
+  }
+
+  function showAdminHome(flash) {
+    setTab('admin'); loading('讀取梯次…');
+    api('adminOverview').then(function (d) {
+      var nodes = [notice(flash), h('div', { class: 'row' }, [h('h2', {}, '教練後台'), h('span', { class: 'muted' }, d.me.name + (d.me.isAdmin ? '・管理員' : '・教練'))])];
+      if (d.me.isAdmin) {
+        nodes.push(h('div', { class: 'card' }, [
+          h('div', { class: 'row' }, [h('div', {}, '待處理退款 ' + d.refunds + ' 筆'),
+            h('button', { class: 'btn small' + (d.refunds ? '' : ' ghost'), onclick: function () { showAdminRefunds(); } }, '處理退款')]),
+          h('div', { class: 'muted' }, '本月推播 ' + d.quota.used + ' / ' + d.quota.limit + ' 則｜' + (MODE_LABEL[d.quota.mode] || d.quota.mode))
+        ]));
+      }
+      var locs = ['全部'].concat(d.locations);
+      d.courses.forEach(function (c) { if (c.location && locs.indexOf(c.location) < 0) locs.push(c.location); });
+      if (locs.indexOf(state.adminLoc) < 0) state.adminLoc = '全部';
+      var chips = h('div', { class: 'chips' }), list = h('div', {});
+      function draw() {
+        chips.innerHTML = ''; list.innerHTML = '';
+        locs.forEach(function (l) { chips.appendChild(h('button', { class: 'chip' + (state.adminLoc === l ? ' on' : ''), onclick: function () { state.adminLoc = l; draw(); } }, l)); });
+        var cs = d.courses.filter(function (c) { return state.adminLoc === '全部' || c.location === state.adminLoc; });
+        if (!cs.length) list.appendChild(h('div', { class: 'card center' }, '這裡沒有近期的梯次'));
+        cs.forEach(function (c) { list.appendChild(adminCourseCard(c)); });
+      }
+      draw();
+      render(nodes.concat([chips, list]));
+    }).catch(function (e) { showError(e.message); });
+  }
+
+  function adminFlags(c) {
+    var f = [];
+    if (c.isTest) f.push(h('span', { class: 'badge test' }, '測試'));
+    if (c.status !== '開放') f.push(h('span', { class: 'badge warn' }, c.status));
+    if (c.status !== '已取消') {
+      if (c.bookingTodo) f.push(h('span', { class: 'badge warn' }, '代訂待辦 ' + c.bookingTodo));
+      if (c.paid && !c.hasGroupLink && !c.groupLink) f.push(h('span', { class: 'badge warn' }, '還沒有群組連結'));
+      if (c.unfilled) f.push(h('span', { class: 'badge warn' }, c.unfilled + ' 位同伴未填資料'));
+    }
+    if (c.awaiting) f.push(h('span', { class: 'badge warn' }, c.awaiting + ' 位待選改期／退款'));
+    return f;
+  }
+
+  function adminCourseCard(c) {
+    var f = adminFlags(c);
+    return h('div', { class: 'card course', onclick: function () { showAdminCourse(c.id); } }, [
+      h('div', { class: 'row' }, [h('h3', {}, c.label), h('span', { class: 'price' }, c.paid + '/' + c.capacity)]),
+      h('div', { class: 'meta' }, c.location + (c.coach ? '｜教練 ' + c.coach : '') + (c.pending ? '｜待付款 ' + c.pending : '') + '｜剩 ' + c.seatsLeft + ' 位'),
+      f.length ? h('div', { style: 'margin-top:6px' }, f) : null
+    ]);
+  }
+
+  function showAdminCourse(id, flash) {
+    setTab('admin'); loading('讀取名單…');
+    api('adminCourse', { courseId: id }).then(function (d) {
+      var c = d.course, isAdmin = d.me.isAdmin;
+      var nodes = [h('button', { class: 'btn ghost small', onclick: function () { showAdminHome(); } }, '← 全部梯次'), notice(flash)];
+      var f = adminFlags(c);
+      nodes.push(h('div', { class: 'card' }, [
+        f.length ? h('div', {}, f) : null,
+        h('h3', {}, c.label),
+        h('div', { class: 'meta' }, c.location + (c.coach ? '｜教練 ' + c.coach : '') + (c.meetingPoint ? '｜集合：' + c.meetingPoint : '')),
+        h('div', { class: 'grid3 stats' }, [
+          h('div', {}, [h('b', {}, c.paid + '/' + c.capacity), h('span', {}, '已付款')]),
+          h('div', {}, [h('b', {}, String(c.pending)), h('span', {}, '待付款')]),
+          h('div', {}, [h('b', {}, String(c.seatsLeft)), h('span', {}, '剩餘名額')])
+        ]),
+        (c.scooters || c.nights) ? h('p', { class: 'muted' }, '代訂合計：機車 ' + c.scooters + ' 台、住宿 ' + c.nights + ' 晚' + (c.bookingTodo ? '（還有 ' + c.bookingTodo + ' 筆沒訂）' : '（都訂好了）')) : null
+      ]));
+
+      // 群組連結
+      var linkIn = h('input', { type: 'url', placeholder: 'https://line.me/ti/g2/…', value: c.groupLink });
+      var linkMsg = h('div', {});
+      var saveBtn = h('button', { class: 'btn small', onclick: function () {
+        saveBtn.disabled = true; linkMsg.innerHTML = '';
+        api('adminSetGroupLink', { courseId: id, link: linkIn.value }).then(function () { showAdminCourse(id, '已儲存群組連結'); })
+          .catch(function (e) { saveBtn.disabled = false; linkMsg.appendChild(errorBox(e.message)); });
+      } }, '儲存');
+      var sendBtn = isAdmin && c.groupLink && c.status !== '已取消' ? h('button', { class: 'btn small ghost', onclick: function () {
+        if (!confirm('把群組連結傳給這梯次還沒收到的已付款學員？\n會用掉 LINE 推播額度。目前推播模式：' + (MODE_LABEL[d.pushMode] || d.pushMode))) return;
+        sendBtn.disabled = true;
+        api('adminSendGroupLinks', { courseId: id }).then(function (s) { showAdminCourse(id, '群組連結：送出 ' + s.sent + '、模擬 ' + s.simulated + '、失敗 ' + s.failed); })
+          .catch(function (e) { sendBtn.disabled = false; linkMsg.appendChild(errorBox(e.message)); });
+      } }, '傳給學員') : null;
+      nodes.push(h('div', { class: 'card' }, [h('h2', {}, '課程群組連結'), linkIn, h('div', {}, [saveBtn, ' ', sendBtn]),
+        h('p', { class: 'muted' }, '貼上 LINE 群組的邀請連結。學員付款後的確認訊息和「我的報名」會顯示這個連結。'), linkMsg]));
+
+      nodes.push(h('h2', {}, '名單（' + d.roster.length + ' 人）'));
+      if (!d.roster.length) nodes.push(h('div', { class: 'card center' }, '還沒有人報名'));
+      d.roster.forEach(function (r) { nodes.push(rosterCard(r)); });
+
+      if (isAdmin && c.status !== '已取消') {
+        var reason = h('input', { placeholder: '原因，例如：颱風、東北季風海況不佳' });
+        var note = h('textarea', { placeholder: '補充說明（會一起傳給學員，可留空）' });
+        var cMsg = h('div', {});
+        var cBtn = h('button', { class: 'btn', style: 'background:var(--warn)', onclick: function () {
+          cMsg.innerHTML = '';
+          if (!reason.value.trim()) { cMsg.appendChild(errorBox('請填取消原因')); return; }
+          if (!confirm('確定取消「' + c.label + '」？\n已付款的 ' + c.paid + ' 位學員會收到通知，請他們選改期或退款；待付款的報名會直接取消。\n推播模式：' + (MODE_LABEL[d.pushMode] || d.pushMode))) return;
+          cBtn.disabled = true;
+          api('adminCancelCourse', { courseId: id, reason: reason.value, note: note.value }).then(function (s) {
+            showAdminCourse(id, '已取消梯次。' + s.total + ' 位已付款學員：通知 ' + s.notified + '、模擬 ' + s.simulated + '、失敗 ' + s.failed + '。');
+          }).catch(function (e) { cBtn.disabled = false; cMsg.appendChild(errorBox(e.message)); });
+        } }, '取消這個梯次');
+        nodes.push(h('div', { class: 'card' }, [h('details', {}, [h('summary', {}, '天候取消這個梯次…'),
+          h('label', {}, '取消原因'), reason, h('label', {}, '補充說明'), note, cMsg, cBtn])]));
+      }
+      render(nodes);
+    }).catch(function (e) { showError(e.message, function () { showAdminHome(); }); });
+  }
+
+  function rosterCard(r) {
+    var p = r.profile;
+    var role = r.groupRole === '主揪' ? '主揪・團報 ' + r.groupSize + ' 人' : (r.groupRole === '團員' ? '同伴（主揪 ' + r.leaderName + '）' : '');
+    var info = [role, r.linked ? '' : '未連結 LINE'].filter(String).join('｜');
+    var body = [p.age !== '' ? p.age + ' 歲' : '', p.height ? p.height + ' cm' : '', p.weight ? p.weight + ' kg' : '', p.footSize ? '腳 ' + p.footSize : ''].filter(String).join('・');
+    var booking = null;
+    if (r.scooters || r.nights) {
+      var cb = h('input', { type: 'checkbox' });
+      cb.checked = !!r.bookingDone;
+      cb.addEventListener('change', function () {
+        cb.disabled = true;
+        api('adminSetBooking', { enrollmentId: r.id, done: cb.checked }).then(function () { cb.disabled = false; })
+          .catch(function (e) { cb.checked = !cb.checked; cb.disabled = false; alert(e.message); });
+      });
+      booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + '：已訂好']);
+    }
+    return h('div', { class: 'card' }, [
+      h('div', { class: 'row' }, [h('h3', {}, r.name), h('span', { class: 'badge ' + (STATUS_BADGE[r.status] || '') }, r.status)]),
+      info ? h('div', { class: 'meta' }, info) : null,
+      h('div', { class: 'meta' }, [telLink(r.phone), body ? '　' + body : '']),
+      !isNone(p.health) ? h('div', { class: 'healthwarn' }, '身體狀況：' + p.health) : null,
+      booking,
+      r.prepTotal ? h('div', { class: 'meta' }, '預習完成 ' + r.prepDone + ' / ' + r.prepTotal) : null,
+      h('details', {}, [h('summary', {}, '更多資料'),
+        kv('Email', p.email), kv('生日', p.birthday), kv('Instagram', p.instagram),
+        p.emergencyName || p.emergencyPhone ? h('div', { class: 'kv' }, [h('span', {}, '緊急聯絡人'), h('span', {}, [p.emergencyName + ' ', telLink(p.emergencyPhone)])]) : null,
+        kv('身體狀況', p.health), kv('水上經驗', p.waterExp),
+        r.groupRole === '團員' ? kv('付款', '由主揪付款') : kv('付款', money(r.amount) + '｜' + (r.payMethod || '') + (r.paidAt ? '｜' + r.paidAt.slice(0, 16) : '')),
+        kv('報名編號', r.id)])
+    ]);
+  }
+
+  function showAdminRefunds(flash) {
+    setTab('admin'); loading('讀取退款…');
+    api('adminRefunds').then(function (d) {
+      var nodes = [h('button', { class: 'btn ghost small', onclick: function () { showAdminHome(); } }, '← 後台首頁'), notice(flash),
+        h('h2', {}, '待處理退款（' + d.refunds.length + '）')];
+      if (d.env !== 'production') nodes.push(notice('藍新測試環境：信用卡退刷不會真的退錢。'));
+      if (!d.refunds.length) nodes.push(h('div', { class: 'card center' }, '沒有待處理的退款'));
+      d.refunds.forEach(function (r) {
+        var atm = !!r.bank, msg = h('div', {});
+        var btn = h('button', { class: 'btn small', onclick: function () {
+          var q = atm ? '確定已經把 ' + money(r.amount) + ' 轉到「' + r.bank + '」？\n按下後會通知學員，並刪除這組帳號資料。'
+            : '確定透過藍新退刷 ' + money(r.amount) + ' 給 ' + r.name + '？退刷送出後無法取消。';
+          if (!confirm(q)) return;
+          btn.disabled = true;
+          api('adminConfirmRefund', { refundId: r.id, mode: atm ? 'atm_done' : 'card' }).then(function (res) {
+            showAdminRefunds((res.ok ? '完成：' : '失敗：') + res.message);
+          }).catch(function (e) { btn.disabled = false; msg.appendChild(errorBox(e.message)); });
+        } }, atm ? '我已經轉帳完成' : '執行信用卡退刷');
+        nodes.push(h('div', { class: 'card' }, [
+          h('div', { class: 'row' }, [h('h3', {}, r.name || ''), h('span', { class: 'price' }, money(r.amount))]),
+          h('div', { class: 'meta' }, (r.courseLabel || '') + (r.groupSize > 1 ? '｜團報 ' + r.groupSize + ' 人' : '')),
+          h('div', { class: 'meta' }, [r.method + (r.status === '失敗' ? '｜上次失敗：' + (r.result || '') : '') + '｜', telLink(r.phone)]),
+          atm ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, '退款帳號：' + r.bank) : null,
+          btn, msg
+        ]));
+      });
+      render(nodes);
+    }).catch(function (e) { showError(e.message, function () { showAdminHome(); }); });
+  }
+
+  /* ---------- 啟動 ---------- */
+  function start() {
+    if (!CFG.apiUrl || !CFG.liffId) { showError('報名頁尚未設定（apiUrl / liffId）'); return; }
+    liff.init({ liffId: CFG.liffId }).then(function () {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      if (!liff.getIDToken()) { showError('無法取得 LINE 登入資訊，請確認 LIFF 的 scope 有勾選 openid。'); return; }
+      var q = params();
+      return api('init').then(function (d) {
+        state.profile = d.profile; state.courses = d.courses; state.config = d.config; state.user = d.user; state.staff = d.staff;
+        if (d.staff) document.getElementById('tabAdmin').style.display = '';
+        if (q.view === 'admin') return showAdmin(q.course);
+        if (q.view === 'my') return showMy();
+        if (q.view === 'prep' && q.enr && q.key) { setTab('my'); return prepDone(q.enr, q.key); }
+        if (q.view === 'cancel' && q.enr) return showCancel(q.enr);
+        if (q.view === 'join' && q.g) return showJoin(q.g);
+        if (q.location && allLocations().indexOf(q.location) >= 0) state.location = q.location;
+        if (q.course) { var c = state.courses.filter(function (x) { return x.id === q.course && !x.full; })[0]; if (c) { state.location = c.location; return showForm(c); } }
+        showCourses();
+      });
+    }).catch(function (e) { showError((e && e.message) || '載入失敗，請關閉後重新開啟'); });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
