@@ -62,6 +62,12 @@
   .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; }
   .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; white-space:nowrap; color:var(--ink); }
   .chip.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .stay h3 { font-size:16px; margin:16px 0 6px; }
+  .stay .leg { margin-top:8px; }
+  .stay .leg input[type=date] { margin-bottom:6px; }
+  .stay .bill { background:#f7f9fc; border-radius:10px; padding:10px; font-size:14px; margin-top:8px; }
+  .stay .bill div { display:flex; justify-content:space-between; }
+  .stay .pax { border-top:1px dashed var(--line); padding-top:8px; margin-top:8px; }
   .stats { margin-top:10px; text-align:center; }
   .stats div { background:#f7f9fc; border-radius:10px; padding:8px 4px; }
   .stats b { display:block; font-size:20px; color:var(--brand); }
@@ -346,16 +352,115 @@
     var pkg = c.pkg ? { name: (cfg.pkg || {}).name, price: c.pkg.price, originalPrice: c.pkg.originalPrice, desc: c.pkg.desc } : {};
     var pkgOk = !!c.pkg && pkg.price > 0;
     var pkgNum = h('span', {}, '0');
+
+    /* ---- 蘭嶼套裝：船班與延住（算法跟後端 Ferry.js 一樣） ---- */
+    var ferry = cfg.ferry || { routes: [], prices: {} }, fp = ferry.prices || {};
+    var endDate = c.endDate || c.startDate;
+    state.stay = { route: '', outDate: c.startDate, outTime: '', backDate: endDate, backTime: '' };
+    state.passengers = [];
+    var stayBox = h('div', { class: 'stay' }), drawnPackages = -1;
+    function dPlus(d, k) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); }
+    function dDiff(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+    function hrs(d1, t1, d2, t2) { return (Date.parse(d2 + 'T' + t2 + ':00Z') - Date.parse(d1 + 'T' + t1 + ':00Z')) / 3600000; }
+    function routeOf(name) { return (ferry.routes || []).filter(function (r) { return r.name === name; })[0]; }
+    function outTimes() { var r = routeOf(state.stay.route); return !r ? [] : state.stay.outDate === c.startDate ? [r.out[0]] : r.out; }
+    function backTimes() { var r = routeOf(state.stay.route); return !r ? [] : state.stay.backDate === endDate ? [r.back[r.back.length - 1]] : r.back; }
+    function stayCalc() {
+      var s = state.stay, r = routeOf(s.route);
+      if (!r || !s.outTime || !s.backTime) return null;
+      var first = r.out[0], last = r.back[r.back.length - 1];
+      var extraNights = dDiff(s.outDate, s.backDate) - dDiff(c.startDate, endDate);
+      var nightRate = extraNights >= fp.discFrom ? fp.nightDisc : fp.night;
+      var extraH = Math.max(0, hrs(s.outDate, s.outTime, s.backDate, s.backTime) - hrs(c.startDate, first, endDate, last));
+      var days = Math.floor(extraH / 24 + 1e-9), rem = Math.ceil(extraH - days * 24 - 1e-9);
+      var rateIfExtra = (days + 1 >= fp.discFrom) ? fp.dayDisc : fp.day;
+      if (rem > 0 && rem * fp.overtime >= rateIfExtra) { days += 1; rem = 0; }
+      var dayRate = days >= fp.discFrom ? fp.dayDisc : fp.day;
+      return { extraNights: extraNights, nightRate: nightRate, days: days, dayRate: dayRate, rem: rem,
+        perPerson: extraNights * nightRate + days * dayRate + rem * fp.overtime };
+    }
+    function chipRow(list, cur, onPick) {
+      return h('div', { class: 'chips' }, list.map(function (t) {
+        return h('button', { type: 'button', class: 'chip' + (t === cur ? ' on' : ''), onclick: function () { onPick(t); } }, t);
+      }));
+    }
+    function formVal(k) { var el = document.getElementById('f_' + k); return (el && el.value) || p[k] || ''; }
+    function drawStay() {
+      stayBox.innerHTML = '';
+      drawnPackages = state.packages;
+      if (!pkgOk || state.packages <= 0) return;
+      var s = state.stay, max = fp.maxDays || 14;
+      if (s.outTime && outTimes().indexOf(s.outTime) < 0) s.outTime = '';
+      if (s.backTime && backTimes().indexOf(s.backTime) < 0) s.backTime = '';
+      if (s.route) {
+        if (!s.outTime && outTimes().length === 1) s.outTime = outTimes()[0];
+        if (!s.backTime && backTimes().length === 1) s.backTime = backTimes()[0];
+      }
+      function redraw() { drawStay(); updateTotal(); }
+      var outDate = h('input', { type: 'date', value: s.outDate, min: dPlus(c.startDate, -max), max: c.startDate });
+      outDate.addEventListener('change', function () { s.outDate = outDate.value && outDate.value <= c.startDate ? outDate.value : c.startDate; s.outTime = ''; redraw(); });
+      var backDate = h('input', { type: 'date', value: s.backDate, min: endDate, max: dPlus(endDate, max) });
+      backDate.addEventListener('change', function () { s.backDate = backDate.value && backDate.value >= endDate ? backDate.value : endDate; s.backTime = ''; redraw(); });
+      var calc = stayCalc(), k = state.packages, bill;
+      if (!calc) bill = h('div', { class: 'bill' }, '選好航線和班次後，這裡會算出要不要另外付費。');
+      else if (!calc.perPerson) bill = h('div', { class: 'bill' }, '標準行程，都包在套裝裡，不用另外付費。');
+      else {
+        var rows = [];
+        if (calc.extraNights) rows.push(['多住 ' + calc.extraNights + ' 晚 × ' + money(calc.nightRate), calc.extraNights * calc.nightRate]);
+        if (calc.days) rows.push(['機車多 ' + calc.days + ' 天 × ' + money(calc.dayRate), calc.days * calc.dayRate]);
+        if (calc.rem) rows.push(['機車逾時 ' + calc.rem + ' 小時 × ' + money(fp.overtime), calc.rem * fp.overtime]);
+        bill = h('div', { class: 'bill' }, rows.map(function (r) { return h('div', {}, [h('span', {}, r[0]), h('span', {}, money(r[1]))]); }).concat([
+          h('div', { style: 'font-weight:600;margin-top:4px' }, [h('span', {}, '延住費用' + (k > 1 ? '（' + money(calc.perPerson) + ' × ' + k + ' 人）' : '')), h('span', {}, money(calc.perPerson * k))]),
+          h('p', { class: 'muted', style: 'margin:6px 0 0' }, (fp.payWith === '尾款' ? '延住費用加在尾款，上課前一天一起匯款。' : '延住費用跟訂金一起付。') +
+            '多住的床位要等浪玖確認，萬一客滿，教練會通知你並退還這部分。')
+        ]));
+      }
+      var paxRows = [];
+      for (var i = 0; i < k; i++) {
+        var ps = state.passengers[i] = state.passengers[i] ||
+          (i === 0 ? { name: formVal('name'), idNo: '', birthday: formVal('birthday'), phone: formVal('phone') } : { name: '', idNo: '', birthday: '', phone: '' });
+        (function (ps, i) {
+          function inp(key, attrs) {
+            var el = h('input', Object.assign({ value: ps[key] || '' }, attrs));
+            el.addEventListener('input', function () { ps[key] = el.value; });
+            return el;
+          }
+          paxRows.push(h('div', { class: 'pax' }, [h('div', { class: 'muted' }, '搭船旅客 ' + (i + 1)),
+            inp('name', { placeholder: '姓名' }),
+            inp('idNo', { placeholder: '身分證字號（外籍填護照號碼）', autocapitalize: 'characters', autocomplete: 'off' }),
+            h('div', { class: 'grid3', style: 'grid-template-columns:1fr 1fr' }, [inp('birthday', { type: 'date', placeholder: '生日' }), inp('phone', { type: 'tel', placeholder: '手機' })])
+          ]));
+        })(ps, i);
+      }
+      [h('h3', {}, '船班與日期'),
+        h('p', { class: 'muted' }, '套裝含標準行程：' + c.startDate.slice(5) + ' 早上進島、' + endDate.slice(5) + ' 下午出島。想提早來或多留，改日期就好，多的天數自動算。'),
+        h('label', {}, '航線'),
+        chipRow((ferry.routes || []).map(function (r) { return r.name; }), s.route, function (t) { s.route = t; s.outTime = ''; s.backTime = ''; redraw(); }),
+        h('div', { class: 'leg' }, [h('label', {}, '去程（進蘭嶼）'), outDate,
+          s.route ? chipRow(outTimes(), s.outTime, function (t) { s.outTime = t; redraw(); }) : h('div', { class: 'muted' }, '先選航線')]),
+        h('div', { class: 'leg' }, [h('label', {}, '回程（離開蘭嶼）'), backDate,
+          s.route ? chipRow(backTimes(), s.backTime, function (t) { s.backTime = t; redraw(); }) : h('div', { class: 'muted' }, '先選航線')]),
+        bill,
+        h('h3', {}, '搭船旅客資料（訂船票用）'),
+        h('p', { class: 'muted' }, '每份套裝一位：姓名、身分證字號、生日、手機。只給赫茲與浪玖訂船票用。'),
+        h('div', {}, paxRows)
+      ].forEach(function (n) { if (n) stayBox.appendChild(n); });
+    }
+
     function updateTotal() {
       var n = state.groupSize, pp = perPerson(c, n);
       if (state.packages > n) state.packages = n;
       pkgNum.textContent = String(state.packages);
       var dep = Math.min(c.deposit || 0, pp), addon = state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice + (pkgOk ? state.packages * pkg.price : 0);
       var useDep = dep > 0 && state.payPlan === 'deposit';
-      totalEl.textContent = money((useDep ? dep * n : pp * n) + addon);
-      totalLabel.textContent = useDep ? '現在付（訂金' + (addon ? '＋加購' : '') + '）' : '應付總額';
-      balanceEl.style.display = useDep ? '' : 'none';
-      balanceEl.textContent = '尾款 ' + money((pp - dep) * n) + '，上課前一天匯款到赫茲帳戶（會再用 LINE 提醒你）。';
+      if (state.packages !== drawnPackages) drawStay();
+      var sc = pkgOk && state.packages > 0 ? stayCalc() : null;
+      var ext = sc ? sc.perPerson * state.packages : 0, extNow = fp.payWith === '訂金' ? ext : 0, extLater = ext - extNow;
+      var balance = (useDep ? (pp - dep) * n : 0) + extLater;
+      totalEl.textContent = money((useDep ? dep * n : pp * n) + addon + extNow);
+      totalLabel.textContent = useDep ? '現在付（訂金' + (addon || extNow ? '＋加購' : '') + '）' : (extLater ? '現在付' : '應付總額');
+      balanceEl.style.display = balance > 0 ? '' : 'none';
+      balanceEl.textContent = '尾款 ' + money(balance) + (extLater ? '（含延住 ' + money(extLater) + '）' : '') + '，上課前一天匯款到赫茲帳戶（會再用 LINE 提醒你）。';
       planDepLabel.textContent = '先付訂金 ' + money(dep) + ' / 人' + (pkgOk ? '（加購套裝一起付）' : '') + '，尾款 ' + money(pp - dep) + ' / 人上課前一天匯款';
       planFullLabel.textContent = '一次付清 ' + money(pp) + ' / 人';
       perEl.textContent = n + ' 人 × ' + money(pp) + (pp < c.price ? '（團報優惠，每人省 ' + money(c.price - pp) + '）' : '');
@@ -408,7 +513,8 @@
       if (onBehalf && !agree2.checked) { errBox.appendChild(h('div', { class: 'error' }, '請勾選「代填的同伴資料已取得本人同意」')); return; }
       submit.disabled = true; submit.textContent = '建立訂單中…';
       api('create', { courseId: c.id, profile: profile, groupSize: state.groupSize, companions: comp, agreeOnBehalf: onBehalf,
-        scooters: state.scooters, nights: state.nights, packages: pkgOk ? state.packages : 0, payMethod: state.payMethod, payPlan: state.payPlan, agreePolicy: true })
+        scooters: state.scooters, nights: state.nights, packages: pkgOk ? state.packages : 0, stay: pkgOk && state.packages ? state.stay : null,
+        passengers: pkgOk ? state.passengers.slice(0, state.packages) : [], payMethod: state.payMethod, payPlan: state.payPlan, agreePolicy: true })
         .then(function (d) { submit.textContent = '前往付款頁…'; submitToGateway(d.payment); })
         .catch(function (e) {
           submit.disabled = false; submit.textContent = '確認報名並前往付款';
@@ -447,6 +553,7 @@
             h('button', { type: 'button', onclick: function () { if (state.packages < state.groupSize) { state.packages++; updateTotal(); } } }, '+')
           ])]),
         pkg.desc ? h('details', {}, [h('summary', {}, '套裝包含什麼？'), h('p', { class: 'muted' }, pkg.desc)]) : null,
+        stayBox,
         h('p', { class: 'muted' }, '不需要就維持 0，自己另外安排交通住宿。')
       ]),
       !cfg.addonsEnabled ? null : h('div', { class: 'card' }, [h('h2', {}, '代訂機車與住宿'),
@@ -499,6 +606,7 @@
         : h('div', { class: 'meta' }, (e.payPlan === '訂金' ? '訂金' : '金額') + ' ' + money(e.amount) + '｜' + (e.payMethod || '') +
         ((e.scooters > 0 || e.nights > 0) ? '｜機車 ' + (e.scooters || 0) + ' 台、住宿 ' + (e.nights || 0) + ' 晚' : '') +
         (e.packages > 0 ? '｜加購套裝 ' + e.packages + ' 份' : '')),
+      e.stay ? h('div', { class: 'meta' }, '船班：' + e.stay + (e.extendFee ? '｜延住 ' + money(e.extendFee) : '')) : null,
       !isMember && e.balanceDue > 0 && (e.status === '已付款' || e.status === '待付款') ?
         h('div', { class: 'meta' }, '尾款 ' + money(e.balanceDue) + (e.balancePaid ? '：教練已確認收到 ✓' : '：請在上課前一天匯款')) : null
     ];
@@ -813,7 +921,7 @@
         api('adminSetBooking', { enrollmentId: r.id, done: cb.checked }).then(function () { cb.disabled = false; })
           .catch(function (e) { cb.checked = !cb.checked; cb.disabled = false; alert(e.message); });
       });
-      booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.packages ? '套裝（船票＋住宿＋機車）' + r.packages + ' 份' : '', r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + '：已訂好']);
+      booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.packages ? '套裝（船票＋住宿＋機車）' + r.packages + ' 份' : '', r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + (r.extendFee ? '（含延住 ' + money(r.extendFee) + '，床位待浪玖確認）' : '') + '：已訂好']);
     }
     var balance = null;
     if (r.balanceDue > 0 && r.status === '已付款') {
@@ -833,6 +941,8 @@
       !isNone(p.health) ? h('div', { class: 'healthwarn' }, '身體狀況：' + p.health) : null,
       balance,
       booking,
+      r.stay ? h('div', { class: 'meta' }, '船班：' + r.stay) : null,
+      r.passengers && r.passengers.length ? h('div', { class: 'meta' }, '船票旅客：' + r.passengers.join('、')) : null,
       r.prepTotal ? h('div', { class: 'meta' }, '預習完成 ' + r.prepDone + ' / ' + r.prepTotal) : null,
       h('details', {}, [h('summary', {}, '更多資料'),
         kv('Email', p.email), kv('生日', p.birthday), kv('Instagram', p.instagram),
