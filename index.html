@@ -140,6 +140,24 @@
   }
 
   /** 把藍新表單欄位做成表單並送出 */
+  /* Apple Pay 只能在支援的瀏覽器使用（iPhone／Mac 的 Safari）。LINE 內建瀏覽器通常不行 */
+  function applePayUsable() {
+    try { return !!(state.config.applePayEnabled && window.ApplePaySession && window.ApplePaySession.canMakePayments()); }
+    catch (e) { return false; }
+  }
+  function isAppleDevice() { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent); }
+  /** 已開放 Apple Pay、是 Apple 裝置、但這個瀏覽器不能用（多半是在 LINE 裡）→ 提示用 Safari 打開 */
+  function applePayHint() {
+    if (!state.config.applePayEnabled || applePayUsable() || !isAppleDevice()) return null;
+    var inLine = window.liff && liff.isInClient && liff.isInClient();
+    return h('div', { class: 'notice', style: 'margin:10px 0 0' }, [
+      inLine ? '在 LINE 裡沒辦法用 Apple Pay。想用 Apple Pay，請用 Safari 打開報名頁（會請你用 LINE 帳號登入一次）。'
+        : '這個瀏覽器不能用 Apple Pay，請改用 Safari 打開。',
+      inLine ? h('div', {}, h('button', { type: 'button', class: 'btn small ghost', style: 'margin-top:8px',
+        onclick: function () { liff.openWindow({ url: location.href, external: true }); } }, '用 Safari 打開')) : null
+    ]);
+  }
+
   function submitToGateway(payment) {
     var f = h('form', { method: 'POST', action: payment.gateway });
     Object.keys(payment.fields).forEach(function (k) { f.appendChild(h('input', { type: 'hidden', name: k, value: payment.fields[k] })); });
@@ -319,7 +337,8 @@
     var payBox = h('div', { class: 'pay' });
     function drawPay() {
       payBox.innerHTML = '';
-      [['CREDIT', '信用卡'], cfg.linePayEnabled ? ['LINEPAY', 'LINE Pay'] : null, ['VACC', 'ATM 轉帳']].filter(Boolean).forEach(function (m) {
+      [['CREDIT', '信用卡'], cfg.linePayEnabled ? ['LINEPAY', 'LINE Pay'] : null, applePayUsable() ? ['APPLEPAY', 'Apple Pay'] : null,
+        ['VACC', 'ATM 轉帳']].filter(Boolean).forEach(function (m) {
         var disabled = m[0] === 'VACC' && !atmOk;
         payBox.appendChild(h('label', { class: (state.payMethod === m[0] ? 'on' : '') + (disabled ? ' disabled' : ''),
           onclick: function () { if (!disabled) { state.payMethod = m[0]; drawPay(); } } }, m[1]));
@@ -375,7 +394,8 @@
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '付款方式'), payBox,
         h('p', { class: 'muted' }, (atmOk ? 'ATM 會給你一組專屬帳號，請在 ' + cfg.atmExpireDays + ' 天內轉帳，逾期名額會釋出。' : '開課前兩天內不能用 ATM 轉帳。') +
-          (cfg.linePayEnabled ? '選 LINE Pay 會在 LINE 裡直接付款。' : ''))
+          (cfg.linePayEnabled ? '選 LINE Pay 會在 LINE 裡直接付款。' : '')),
+        applePayHint()
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, cfg.policyText || ''),
         h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確']),
@@ -433,8 +453,12 @@
         h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'CREDIT', this); } }, '用信用卡付款'), ' ',
         state.config.linePayEnabled ? h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'LINEPAY', this); } }, '用 LINE Pay 付款') : null,
         state.config.linePayEnabled ? ' ' : null,
+        applePayUsable() ? h('button', { class: 'btn small', onclick: function () { payAgain(e.id, 'APPLEPAY', this); } }, '用 Apple Pay 付款') : null,
+        applePayUsable() ? ' ' : null,
         h('button', { class: 'btn small ghost', onclick: function () { payAgain(e.id, 'VACC', this); } }, '取得 ATM 帳號')
       ]));
+      var aph = applePayHint();
+      if (aph) kids.push(aph);
     }
     if (e.status === '已付款') {
       if (e.groupLink) kids.push(h('a', { class: 'btn small', href: e.groupLink }, '加入課程群組'));
@@ -743,14 +767,14 @@
       if (d.env !== 'production') nodes.push(notice('藍新測試環境：信用卡退刷不會真的退錢。'));
       if (!d.refunds.length) nodes.push(h('div', { class: 'card center' }, '沒有待處理的退款'));
       d.refunds.forEach(function (r) {
-        var atm = !!r.bank, lp = r.method === 'LINE Pay 退款', msg = h('div', {});
+        var atm = !!r.bank, lp = r.method === 'LINE Pay 退款' || r.method === 'Apple Pay 退款', msg = h('div', {});
         var btn = h('button', { class: 'btn small', onclick: function () {
           var q = atm ? '確定已經把 ' + money(r.amount) + ' 轉到「' + r.bank + '」？\n按下後會通知學員，並刪除這組帳號資料。'
-            : lp ? '確定已經在藍新後台把 LINE Pay 款項 ' + money(r.amount) + ' 退給 ' + r.name + '？按下後會通知學員。'
+            : lp ? '確定已經在藍新後台把這筆 ' + r.method.replace(' 退款', '') + ' 款項 ' + money(r.amount) + ' 退給 ' + r.name + '？按下後會通知學員。'
             : '確定透過藍新退刷 ' + money(r.amount) + ' 給 ' + r.name + '？退刷送出後無法取消。';
           if (!confirm(q)) return;
           btn.disabled = true;
-          api('adminConfirmRefund', { refundId: r.id, mode: atm ? 'atm_done' : (lp ? 'linepay_done' : 'card') }).then(function (res) {
+          api('adminConfirmRefund', { refundId: r.id, mode: atm ? 'atm_done' : (lp ? 'newebpay_done' : 'card') }).then(function (res) {
             showAdminRefunds((res.ok ? '完成：' : '失敗：') + res.message);
           }).catch(function (e) { btn.disabled = false; msg.appendChild(errorBox(e.message)); });
         } }, atm ? '我已經轉帳完成' : (lp ? '已在藍新後台退款' : '執行信用卡退刷'));
@@ -759,7 +783,7 @@
           h('div', { class: 'meta' }, (r.courseLabel || '') + (r.groupSize > 1 ? '｜團報 ' + r.groupSize + ' 人' : '')),
           h('div', { class: 'meta' }, [r.method + (r.status === '失敗' ? '｜上次失敗：' + (r.result || '') : '') + '｜', telLink(r.phone)]),
           atm ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, '退款帳號：' + r.bank) : null,
-          lp ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, 'LINE Pay 要先到藍新商店後台對這筆交易退款，完成後再按下面的按鈕。') : null,
+          lp ? h('div', { class: 'notice', style: 'margin:8px 0 0' }, r.method.replace(' 退款', '') + ' 要先到藍新商店後台對這筆交易退款，完成後再按下面的按鈕。') : null,
           btn, msg
         ]));
       });
