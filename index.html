@@ -308,7 +308,7 @@
   }
 
   function showForm(c) {
-    state.selected = c; state.scooters = 0; state.nights = 0; state.groupSize = 1; state.payMethod = 'CREDIT';
+    state.selected = c; state.scooters = 0; state.nights = 0; state.packages = 0; state.groupSize = 1; state.payMethod = 'CREDIT';
     var p = state.profile || {};
     var cfg = state.config;
     var daysToStart = Math.round((new Date(c.startDate + 'T00:00:00+08:00') - Date.now()) / 86400000);
@@ -317,9 +317,14 @@
     var totalEl = h('span', { class: 'price' }, money(c.price));
     var perEl = h('div', { class: 'muted' }, '');
     var groupNote = h('p', { class: 'muted', style: 'display:none' }, '');
+    var pkg = cfg.pkg || {};
+    var pkgOk = pkg.price > 0 && (pkg.locations || []).indexOf(c.location) >= 0;
+    var pkgNum = h('span', {}, '0');
     function updateTotal() {
       var n = state.groupSize, pp = perPerson(c, n);
-      totalEl.textContent = money(pp * n + state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice);
+      if (state.packages > n) state.packages = n;
+      pkgNum.textContent = String(state.packages);
+      totalEl.textContent = money(pp * n + state.scooters * cfg.scooterPrice + state.nights * cfg.lodgingPrice + (pkgOk ? state.packages * pkg.price : 0));
       perEl.textContent = n + ' 人 × ' + money(pp) + (pp < c.price ? '（團報優惠，每人省 ' + money(c.price - pp) + '）' : '');
       groupNote.style.display = n > 1 ? '' : 'none';
       groupNote.textContent = '由你一次付清 ' + n + ' 人的費用。同伴的資料可以由你代填，或付款後傳連結讓他們自己填。';
@@ -369,7 +374,7 @@
       if (onBehalf && !agree2.checked) { errBox.appendChild(h('div', { class: 'error' }, '請勾選「代填的同伴資料已取得本人同意」')); return; }
       submit.disabled = true; submit.textContent = '建立訂單中…';
       api('create', { courseId: c.id, profile: profile, groupSize: state.groupSize, companions: comp, agreeOnBehalf: onBehalf,
-        scooters: state.scooters, nights: state.nights, payMethod: state.payMethod, agreePolicy: true })
+        scooters: state.scooters, nights: state.nights, packages: pkgOk ? state.packages : 0, payMethod: state.payMethod, agreePolicy: true })
         .then(function (d) { submit.textContent = '前往付款頁…'; submitToGateway(d.payment); })
         .catch(function (e) {
           submit.disabled = false; submit.textContent = '確認報名並前往付款';
@@ -398,6 +403,16 @@
       ])
     ].concat(profileCards(p, state.profile ? '已帶入你上次填的資料，有變動請直接修改。' : (null)))
      .concat(companions.map(function (b) { return b.el; })).concat([
+      !pkgOk ? null : h('div', { class: 'card' }, [h('h2', {}, '加購：' + (pkg.name || '學員優惠套裝')),
+        h('div', { class: 'row' }, [h('div', {}, [money(pkg.price) + ' / 人', h('div', { class: 'muted' }, '一人一份，跟學費一起付款')]),
+          h('div', { class: 'stepper' }, [
+            h('button', { type: 'button', onclick: function () { if (state.packages > 0) { state.packages--; updateTotal(); } } }, '−'),
+            pkgNum,
+            h('button', { type: 'button', onclick: function () { if (state.packages < state.groupSize) { state.packages++; updateTotal(); } } }, '+')
+          ])]),
+        pkg.desc ? h('p', { class: 'muted' }, pkg.desc) : null,
+        h('p', { class: 'muted' }, '不需要就維持 0，自己另外安排交通住宿。')
+      ]),
       !cfg.addonsEnabled ? null : h('div', { class: 'card' }, [h('h2', {}, '代訂機車與住宿'),
         h('div', { class: 'row' }, [h('div', {}, ['機車', h('div', { class: 'muted' }, money(cfg.scooterPrice) + ' / 台（整個梯次）')]), stepper('scooters', cfg.maxScooters)]),
         h('div', { class: 'row', style: 'margin-top:12px' }, [h('div', {}, ['住宿', h('div', { class: 'muted' }, money(cfg.lodgingPrice) + ' / 晚')]), stepper('nights', cfg.maxNights)]),
@@ -441,7 +456,8 @@
       h('div', { class: 'meta' }, (e.location || '') + (e.meetingPoint ? '｜集合：' + e.meetingPoint : '')),
       isMember ? h('div', { class: 'meta' }, '團報 ' + g.size + ' 人，由主揪 ' + g.leaderName + ' 付款')
         : h('div', { class: 'meta' }, '金額 ' + money(e.amount) + '｜' + (e.payMethod || '') +
-        ((e.scooters > 0 || e.nights > 0) ? '｜機車 ' + (e.scooters || 0) + ' 台、住宿 ' + (e.nights || 0) + ' 晚' : ''))
+        ((e.scooters > 0 || e.nights > 0) ? '｜機車 ' + (e.scooters || 0) + ' 台、住宿 ' + (e.nights || 0) + ' 晚' : '') +
+        (e.packages > 0 ? '｜加購套裝 ' + e.packages + ' 份' : ''))
     ];
     if (g && g.role === '主揪') {
       var total = g.members.length;
@@ -694,7 +710,7 @@
           h('div', {}, [h('b', {}, String(c.pending)), h('span', {}, '待付款')]),
           h('div', {}, [h('b', {}, String(c.seatsLeft)), h('span', {}, '剩餘名額')])
         ]),
-        (c.scooters || c.nights) ? h('p', { class: 'muted' }, '代訂合計：機車 ' + c.scooters + ' 台、住宿 ' + c.nights + ' 晚' + (c.bookingTodo ? '（還有 ' + c.bookingTodo + ' 筆沒訂）' : '（都訂好了）')) : null
+        (c.scooters || c.nights || c.packages) ? h('p', { class: 'muted' }, '代訂合計：' + [c.packages ? '套裝（船票＋住宿＋機車）' + c.packages + ' 份' : '', c.scooters ? '機車 ' + c.scooters + ' 台' : '', c.nights ? '住宿 ' + c.nights + ' 晚' : ''].filter(String).join('、') + (c.bookingTodo ? '（還有 ' + c.bookingTodo + ' 筆沒訂）' : '（都訂好了）')) : null
       ]));
 
       // 群組連結
@@ -744,7 +760,7 @@
     var info = [role, r.linked ? '' : '未連結 LINE'].filter(String).join('｜');
     var body = [p.age !== '' ? p.age + ' 歲' : '', p.height ? p.height + ' cm' : '', p.weight ? p.weight + ' kg' : '', p.footSize ? '腳 ' + p.footSize : ''].filter(String).join('・');
     var booking = null;
-    if (r.scooters || r.nights) {
+    if (r.scooters || r.nights || r.packages) {
       var cb = h('input', { type: 'checkbox' });
       cb.checked = !!r.bookingDone;
       cb.addEventListener('change', function () {
@@ -752,7 +768,7 @@
         api('adminSetBooking', { enrollmentId: r.id, done: cb.checked }).then(function () { cb.disabled = false; })
           .catch(function (e) { cb.checked = !cb.checked; cb.disabled = false; alert(e.message); });
       });
-      booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + '：已訂好']);
+      booking = h('label', { class: 'check' }, [cb, '代訂 ' + [r.packages ? '套裝（船票＋住宿＋機車）' + r.packages + ' 份' : '', r.scooters ? '機車 ' + r.scooters + ' 台' : '', r.nights ? '住宿 ' + r.nights + ' 晚' : ''].filter(String).join('、') + '：已訂好']);
     }
     return h('div', { class: 'card' }, [
       h('div', { class: 'row' }, [h('h3', {}, r.name), h('span', { class: 'badge ' + (STATUS_BADGE[r.status] || '') }, r.status)]),
