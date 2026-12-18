@@ -68,6 +68,10 @@
   .stats span { font-size:12px; color:var(--muted); }
   .healthwarn { background:#fdecea; color:var(--warn); border-radius:8px; padding:6px 10px; font-size:14px; margin-top:8px; white-space:pre-wrap; }
   details { margin-top:8px; }
+  .steps ol { margin:6px 0 0; padding-left:22px; }
+  .steps li { margin:4px 0; font-size:15px; }
+  .steps li span { color:var(--muted, #6b7a90); font-size:13px; }
+  .total .check { margin:8px 0; font-size:14px; }
   summary { color:var(--brand); font-size:14px; cursor:pointer; }
   .kv { display:flex; gap:8px; font-size:14px; padding:3px 0; }
   .kv span:first-child { color:var(--muted); min-width:80px; flex:none; }
@@ -191,6 +195,14 @@
   }
 
   /** 「課程費用包含」說明（設定 → COURSE_INCLUDES） */
+  /** 報名步驟（地點列表最上面） */
+  function stepsCard() {
+    var dep = (state.courses || []).some(function (c) { return c.deposit > 0; });
+    var steps = dep ? [['選梯次、填資料', ''], ['付訂金', '（也可以一次付清）'], ['上課前一天匯尾款', '（一次付清就不用）']]
+      : [['選梯次、填資料', ''], ['線上付款', ''], ['收到 LINE 確認與行前須知', '']];
+    return h('div', { class: 'card steps' }, [h('h3', {}, '報名' + (steps.length === 3 ? '三' : '') + '步驟'),
+      h('ol', {}, steps.map(function (s) { return h('li', {}, [s[0], s[1] ? h('span', {}, s[1]) : null]); }))]);
+  }
   function includesCard() {
     // 依課程類型分開列（AIDA2、AIDA3 包含的內容不同）
     var seen = {}, rows = [];
@@ -201,18 +213,18 @@
     });
     if (!rows.length) return null;
     var same = rows.every(function (r) { return r.text === rows[0].text; });
-    return h('div', { class: 'card' }, [h('h3', {}, '課程費用包含')].concat(same ? [h('div', { class: 'meta' }, rows[0].text)]
-      : rows.map(function (r) { return h('div', { class: 'meta' }, r.type + '：' + r.text); })));
+    return h('div', { class: 'card' }, [h('details', {}, [h('summary', {}, '課程費用包含什麼？')].concat(same ? [h('div', { class: 'meta' }, rows[0].text)]
+      : rows.map(function (r) { return h('div', { class: 'meta' }, r.type + '：' + r.text); })))]);
   }
   function includesLine(c) {
     var t = (c && c.includes) || state.config.courseIncludes;
-    return t ? h('div', { class: 'meta' }, '費用包含：' + t) : null;
+    return t ? h('details', {}, [h('summary', {}, '課程費用包含什麼？'), h('div', { class: 'meta' }, t)]) : null;
   }
 
   function showLocations() {
     setTab('courses');
     state.location = null;
-    var nodes = [testBanner(), includesCard(), h('h2', {}, '選擇上課地點')];
+    var nodes = [testBanner(), stepsCard(), includesCard(), h('h2', {}, '選擇上課地點')];
     allLocations().forEach(function (loc) {
       var list = state.courses.filter(function (c) { return c.location === loc; });
       var open = list.filter(function (c) { return !c.full; });
@@ -388,6 +400,7 @@
 
     var errBox = h('div', {});
     var agree = h('input', { type: 'checkbox', id: 'agree' });
+    var policyBox = h('details', {}, [h('summary', {}, '點開看退款與改期規定'), h('div', { class: 'policy' }, cfg.policyText || '')]);
     var submit = h('button', { class: 'btn', onclick: onSubmit }, '確認報名並前往付款');
 
     function onSubmit() {
@@ -437,7 +450,7 @@
             pkgNum,
             h('button', { type: 'button', onclick: function () { if (state.packages < state.groupSize) { state.packages++; updateTotal(); } } }, '+')
           ])]),
-        pkg.desc ? h('p', { class: 'muted' }, pkg.desc) : null,
+        pkg.desc ? h('details', {}, [h('summary', {}, '套裝包含什麼？'), h('p', { class: 'muted' }, pkg.desc)]) : null,
         h('p', { class: 'muted' }, '不需要就維持 0，自己另外安排交通住宿。')
       ]),
       !cfg.addonsEnabled ? null : h('div', { class: 'card' }, [h('h2', {}, '代訂機車與住宿'),
@@ -452,12 +465,15 @@
           (cfg.linePayEnabled ? '選 LINE Pay 會在 LINE 裡直接付款。' : '')),
         applePayHint()
       ]),
-      h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, cfg.policyText || ''),
-        h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確']),
+      h('div', { class: 'card' }, [h('h2', {}, '退改規則'), policyBox,
         agree2Box
       ]),
       errBox,
-      h('div', { class: 'total' }, [h('div', { class: 'row' }, [totalLabel, totalEl]), balanceEl, submit])
+      h('div', { class: 'total' }, [h('div', { class: 'row' }, [totalLabel, totalEl]), balanceEl,
+        h('label', { class: 'check', for: 'agree' }, [agree, h('span', {}, ['我已閱讀並同意',
+          h('a', { href: '#', onclick: function (ev) { ev.preventDefault(); policyBox.open = true; policyBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, '退改規則'),
+          '，並確認以上資料正確'])]),
+        submit])
     ]));
     updateTotal();
   }
@@ -519,6 +535,7 @@
       if (aph) kids.push(aph);
     }
     if (e.status === '已付款') {
+      if (e.tripNotes) kids.push(h('details', {}, [h('summary', {}, e.location + '行前須知'), h('div', { class: 'policy', style: 'max-height:none' }, e.tripNotes)]));
       if (e.groupLink) kids.push(h('a', { class: 'btn small', href: e.groupLink }, '加入課程群組'));
       else kids.push(h('p', { class: 'muted' }, '課程群組開好後會傳邀請連結給你。'));
       if (e.prep && e.prep.length) {
@@ -578,7 +595,7 @@
           }).catch(function (x) { submit.disabled = false; submit.textContent = '送出我的資料'; errBox.appendChild(h('div', { class: 'error' }, x.message)); errBox.scrollIntoView({ behavior: 'smooth' }); });
         } }, slotId ? '確認資料並加入' : '送出我的資料');
         render([testBanner(), head].concat(profileCards(profile, hint)).concat([
-          h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('div', { class: 'policy' }, state.config.policyText || ''),
+          h('div', { class: 'card' }, [h('h2', {}, '退改規則'), h('details', {}, [h('summary', {}, '點開看退款與改期規定'), h('div', { class: 'policy' }, state.config.policyText || '')]),
             h('label', { class: 'check', for: 'agree' }, [agree, '我已閱讀並同意退改規則，並確認以上資料正確'])]),
           errBox, submit
         ]));
