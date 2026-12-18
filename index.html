@@ -883,6 +883,25 @@
       nodes.push(h('div', { class: 'card' }, [h('h2', {}, '課程群組連結'), linkIn, h('div', {}, [saveBtn, ' ', sendBtn]),
         h('p', { class: 'muted' }, '貼上 LINE 群組的邀請連結。學員付款後的確認訊息和「我的報名」會顯示這個連結。'), linkMsg]));
 
+      if (d.ferry && d.ferry.length) {
+        var all = d.ferry.map(function (g) { return g.text; }).join('\n\n');
+        function copyBox(text, label) {
+          var ta = h('textarea', { readonly: 'readonly', rows: String(Math.min(12, text.split('\n').length + 1)), style: 'font-size:13px' });
+          ta.value = text;
+          var btn = h('button', { type: 'button', class: 'btn small ghost', onclick: function () {
+            ta.select();
+            var done = function () { btn.textContent = '已複製'; setTimeout(function () { btn.textContent = label; }, 1500); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { document.execCommand('copy'); done(); });
+            else { document.execCommand('copy'); done(); }
+          } }, label);
+          return [ta, btn];
+        }
+        nodes.push(h('div', { class: 'card' }, [h('h2', {}, '船票資料'),
+          h('p', { class: 'muted' }, '已付款、有加購套裝的旅客，依船班分好。按「複製」貼給船公司；一行一位：姓名 身分證字號 生日 電話。')]
+          .concat(d.ferry.map(function (g) { return h('div', { style: 'margin-top:12px' }, [h('b', {}, g.title + '（' + g.count + ' 人）')].concat(copyBox(g.text, '複製這班'))); }))
+          .concat(d.ferry.length > 1 ? [h('details', { style: 'margin-top:12px' }, [h('summary', {}, '全部船班一起複製')].concat(copyBox(all, '全部複製')))] : [])));
+      }
+
       nodes.push(h('h2', {}, '名單（' + d.roster.length + ' 人）'));
       if (!d.roster.length) nodes.push(h('div', { class: 'card center' }, '還沒有人報名'));
       d.roster.forEach(function (r) { nodes.push(rosterCard(r)); });
@@ -942,7 +961,7 @@
       balance,
       booking,
       r.stay ? h('div', { class: 'meta' }, '船班：' + r.stay) : null,
-      r.passengers && r.passengers.length ? h('div', { class: 'meta' }, '船票旅客：' + r.passengers.join('、')) : null,
+      r.passengers && r.passengers.length ? h('div', { class: 'meta' }, '船票旅客：' + r.passengers.join('、') + '（完整資料在上方「船票資料」）') : null,
       r.prepTotal ? h('div', { class: 'meta' }, '預習完成 ' + r.prepDone + ' / ' + r.prepTotal) : null,
       h('details', {}, [h('summary', {}, '更多資料'),
         kv('Email', p.email), kv('生日', p.birthday), kv('Instagram', p.instagram),
