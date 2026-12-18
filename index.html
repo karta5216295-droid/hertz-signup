@@ -277,7 +277,7 @@
   }
   function val(id, pre) { var el = document.getElementById((pre || 'f_') + id); return el ? el.value.trim() : ''; }
 
-  /** 基本資料＋身體狀況兩張卡（報名、代填同伴、同伴加入共用） */
+  /** 基本資料卡（報名、代填同伴、同伴加入共用）；身體狀況與經驗已拿掉 */
   function profileCards(p, hint, pre, who) {
     pre = pre || 'f_'; who = who || '';
     return [
@@ -291,19 +291,15 @@
             h('input', { id: pre + 'footSize', placeholder: '腳號', inputmode: 'decimal', value: p.footSize || '' })
           ]),
           field('emergencyName', '緊急聯絡人姓名', 'text', true, p.emergencyName, pre),
-          field('emergencyPhone', '緊急聯絡人電話', 'tel', true, p.emergencyPhone, pre)
-        ])),
-      h('div', { class: 'card' }, [h('h2', {}, who + '身體狀況與經驗'),
-        field('health', '是否曾患有呼吸道疾病（氣喘、氣胸、支氣管炎、中耳炎、鼻竇炎等）、心血管疾病（心臟病或動過心血管手術）、高血壓、糖尿病等慢性疾病？如有懷孕必須告知。沒有請填「無」。', 'textarea', true, p.health, pre),
-        field('waterExp', '水上運動經驗（水肺、浮潛、衝浪等）', 'textarea', false, p.waterExp, pre),
-        field('source', '從哪裡得知我們的呢？', 'text', false, p.source, pre)
-      ])
+          field('emergencyPhone', '緊急聯絡人電話', 'tel', true, p.emergencyPhone, pre),
+          field('source', '從哪裡得知我們的呢？', 'text', false, p.source, pre)
+        ]))
     ];
   }
   function collectProfile(pre) {
     var profile = {};
     FIELDS.forEach(function (f) { profile[f[0]] = val(f[0], pre); });
-    ['height', 'weight', 'footSize', 'emergencyName', 'emergencyPhone', 'health', 'waterExp', 'source'].forEach(function (k) { profile[k] = val(k, pre); });
+    ['height', 'weight', 'footSize', 'emergencyName', 'emergencyPhone', 'source'].forEach(function (k) { profile[k] = val(k, pre); });
     return profile;
   }
 
