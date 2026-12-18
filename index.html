@@ -192,11 +192,20 @@
 
   /** 「課程費用包含」說明（設定 → COURSE_INCLUDES） */
   function includesCard() {
-    var t = state.config.courseIncludes;
-    return t ? h('div', { class: 'card' }, [h('h3', {}, '課程費用包含'), h('div', { class: 'meta' }, t)]) : null;
+    // 依課程類型分開列（AIDA2、AIDA3 包含的內容不同）
+    var seen = {}, rows = [];
+    (state.courses || []).forEach(function (c) {
+      var t = c.includes || state.config.courseIncludes;
+      if (!t || seen[c.type]) return;
+      seen[c.type] = true; rows.push({ type: c.type, text: t });
+    });
+    if (!rows.length) return null;
+    var same = rows.every(function (r) { return r.text === rows[0].text; });
+    return h('div', { class: 'card' }, [h('h3', {}, '課程費用包含')].concat(same ? [h('div', { class: 'meta' }, rows[0].text)]
+      : rows.map(function (r) { return h('div', { class: 'meta' }, r.type + '：' + r.text); })));
   }
-  function includesLine() {
-    var t = state.config.courseIncludes;
+  function includesLine(c) {
+    var t = (c && c.includes) || state.config.courseIncludes;
     return t ? h('div', { class: 'meta' }, '費用包含：' + t) : null;
   }
 
@@ -326,8 +335,8 @@
     }
     var perEl = h('div', { class: 'muted' }, '');
     var groupNote = h('p', { class: 'muted', style: 'display:none' }, '');
-    var pkg = cfg.pkg || {};
-    var pkgOk = pkg.price > 0 && (pkg.locations || []).indexOf(c.location) >= 0;
+    var pkg = c.pkg ? { name: (cfg.pkg || {}).name, price: c.pkg.price, originalPrice: c.pkg.originalPrice, desc: c.pkg.desc } : {};
+    var pkgOk = !!c.pkg && pkg.price > 0;
     var pkgNum = h('span', {}, '0');
     function updateTotal() {
       var n = state.groupSize, pp = perPerson(c, n);
@@ -409,7 +418,7 @@
         h('div', { class: 'meta' }, dateRange(c) + '｜' + c.location),
         h('div', { class: 'price' }, money(c.price) + ' /人'),
         groupPriceLine(c),
-        includesLine()
+        includesLine(c)
       ]),
       h('div', { class: 'card' }, [h('h2', {}, '報名人數'),
         h('div', { class: 'row' }, [h('div', {}, ['一起報名的人數（含你）', perEl]), stepper('groupSize', maxGroup, 1)]),
